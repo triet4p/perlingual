@@ -40,6 +40,11 @@ import {
   speechFailureInstruction,
   type SpeechFailure,
 } from "./speech.ts";
+import {
+  TurnRecorder,
+  writeTurnDiagnostic,
+  type TurnStage,
+} from "./diagnostics.ts";
 
 /**
  * One speaking turn moves through these states:
@@ -95,6 +100,10 @@ export default function App() {
   // playback as the spoken reply (rather than the test tone) so the
   // finished notice can name the right thing.
   const replySpeechRef = useRef(false);
+  // The current attempt's diagnostic recorder and its number since launch
+  // (attempt 1 includes one-time model loading in its stage timings).
+  const recorderRef = useRef<TurnRecorder | null>(null);
+  const attemptRef = useRef(0);
 
   // Every failure replaces the previous stage's guidance, so the screen
   // never shows recovery steps for two different stages at once.
@@ -106,17 +115,29 @@ export default function App() {
     setSpeechFailure(null);
   }, []);
 
+  // Every stage failure ends the current turn's diagnostic record with the
+  // failed stage and kind; the recorder itself guards against emitting
+  // twice when one failure is reported through two paths.
+  const finalizeFailedTurn = useCallback((stage: TurnStage, kind: string) => {
+    const record = recorderRef.current?.fail(stage, kind);
+    if (record !== null && record !== undefined) {
+      writeTurnDiagnostic(record);
+    }
+  }, []);
+
   const showFailure = useCallback(
     (next: CaptureFailure) => {
+      finalizeFailedTurn("capture", next.kind);
       clearFailures();
       setFailure(next);
       setStatus("error");
     },
-    [clearFailures],
+    [clearFailures, finalizeFailedTurn],
   );
 
   const showPlaybackFailure = useCallback(
     (next: PlaybackFailure) => {
+      finalizeFailedTurn("playback", next.kind);
       playingRef.current = false;
       replySpeechRef.current = false;
       clearFailures();
@@ -124,29 +145,31 @@ export default function App() {
       setPlaybackFailure(next);
       setStatus("error");
     },
-    [clearFailures],
+    [clearFailures, finalizeFailedTurn],
   );
 
   const showTranscriptionFailure = useCallback(
     (next: TranscriptionFailure) => {
+      finalizeFailedTurn("stt", next.kind);
       clearFailures();
       setTranscript(null);
       setTranscriptionFailure(next);
       setStatus("error");
     },
-    [clearFailures],
+    [clearFailures, finalizeFailedTurn],
   );
 
   // A reply failure keeps the transcript on screen: the learner can see what
   // was heard and fix the local model before trying the next hold.
   const showReplyFailure = useCallback(
     (next: ReplyFailure) => {
+      finalizeFailedTurn("llm", next.kind);
       clearFailures();
       setReply(null);
       setReplyFailure(next);
       setStatus("error");
     },
-    [clearFailures],
+    [clearFailures, finalizeFailedTurn],
   );
 
   // A speech failure keeps the reply itself on screen: the learner can
@@ -154,12 +177,13 @@ export default function App() {
   // before trying the next hold.
   const showSpeechFailure = useCallback(
     (next: SpeechFailure) => {
+      finalizeFailedTurn("tts", next.kind);
       replySpeechRef.current = false;
       clearFailures();
       setSpeechFailure(next);
       setStatus("error");
     },
-    [clearFailures],
+    [clearFailures, finalizeFailedTurn],
   );
 
   const playTone = useCallback(async () => {
@@ -207,11 +231,13 @@ export default function App() {
       return;
     }
     transitionRef.current = true;
+    recorderRef.current?.markRelease();
     try {
       const turn = await stopCapture();
       capturingRef.current = false;
       setStarted(null);
       if (turn !== null) {
+        recorderRef.current?.setTurnInfo(turn.turn_id, turn.duration_ms);
         setLastTurn(turn);
         clearFailures();
         setPlaybackNotice(null);
@@ -224,14 +250,24 @@ export default function App() {
         // is still being processed or sounding.
         setStatus("processing");
         try {
+          recorderRef.current?.beginStage("stt");
           const result = await transcribeLastTurn();
+          recorderRef.current?.endStage("stt");
+          recorderRef.current?.setTranscriptChars(result.text.length);
           setTranscript(result.text);
           try {
+            recorderRef.current?.beginStage("llm");
             const replyResult = await replyToTranscript(result.text);
+            recorderRef.current?.endStage("llm");
+            recorderRef.current?.setReplyChars(replyResult.text.length);
             setReply(replyResult.text);
             try {
+              recorderRef.current?.beginStage("tts");
               replySpeechRef.current = true;
               const info = await speakReply(replyResult.text);
+              recorderRef.current?.endStage("tts");
+              recorderRef.current?.setReplyAudioMs(info.duration_ms);
+              recorderRef.current?.markFirstAudio();
               playingRef.current = true;
               setPlayingPlayback(info);
               setSpeechFailure(null);
@@ -286,6 +322,8 @@ export default function App() {
     }
     transitionRef.current = true;
     releasePendingRef.current = false;
+    attemptRef.current += 1;
+    recorderRef.current = new TurnRecorder(attemptRef.current);
     clearFailures();
     setPlaybackNotice(null);
     replySpeechRef.current = false;
@@ -365,6 +403,12 @@ export default function App() {
         setPlaybackFailure(null);
         const spokenReply = replySpeechRef.current;
         replySpeechRef.current = false;
+        if (spokenReply) {
+          const record = recorderRef.current?.finish(finished.stopped);
+          if (record !== null && record !== undefined) {
+            writeTurnDiagnostic(record);
+          }
+        }
         const facts =
           `trên ${finished.device_name} ` +
           `(${(finished.duration_ms / 1000).toFixed(1)} giây, ` +

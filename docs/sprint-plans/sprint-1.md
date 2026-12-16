@@ -50,7 +50,7 @@ Ranh giới bên dưới chỉ nhóm tệp theo trách nhiệm, không ấn đ�
 - [x] **S01-T07 — Điều phối một lượt PTT hoàn chỉnh offline** (sau T02–T06). (Evidence: RV1 PASS vòng 2 — full turn live, ma trận lỗi STT/LLM/TTS PASS, offline 0 TCP; App.tsx f2d59084; mic-denied/output-removal live là substitution có tài liệu.)
   - **Ranh giới:** Điều phối một lượt, nối các khâu sẵn có và hiển thị trạng thái/lỗi của lượt; không thay runtime hay thêm chế độ học.
   - **Nghiệm thu:** Bài kiểm chứng lượt thoại trên Windows đáp ứng các yêu cầu đã thống nhất về chuỗi xử lý, transcript, trạng thái và vận hành offline. Không khởi động lượt thứ hai khi đang xử lý/phát; lượt không có audio hoặc transcript dùng được không gọi các khâu phía sau tương ứng. Thử từ chối quyền mic hoặc rút thiết bị và lần lượt làm thiếu model STT/LLM/TTS: thấy chỉ dẫn đúng khâu, không phát lời đáp cũ, không có nhánh cloud, và lượt mới chạy được sau khi xử lý lỗi.
-- [ ] **S01-T08 — Ghi log có cấu trúc và mốc thời gian chẩn đoán** (sau T07).
+- [x] **S01-T08 — Ghi log có cấu trúc và mốc thời gian chẩn đoán** (sau T07). (Evidence: JSONL mỗi lượt có đủ timing success/failure, schema verified không lộ nội dung, baseline debug build ghi trong README.)
   - **Ranh giới:** Quan sát vòng thoại và hướng dẫn đọc mốc đo; không lưu dữ liệu học hay đặt cổng tốc độ.
   - **Nghiệm thu:** Với một lượt thành công offline, xác định được cùng một lượt trong log và đọc được thời gian thu, STT, LLM, TTS, phát, từ lúc thả đến audio đầu tiên và đến lúc phát xong. Với lượt lỗi, xác định được khâu và loại lỗi, cùng thời gian các khâu đã chạy; không có nội dung lời nói/lời đáp trong log. Ghi mốc đối chiếu kèm điều kiện đo nêu trên, không đánh PASS/FAIL theo tốc độ.
 

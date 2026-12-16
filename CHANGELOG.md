@@ -4,6 +4,11 @@
 
 ### Added
 
+- Thêm nhật ký chẩn đoán theo từng lượt thoại: mỗi lượt ghi một dòng gồm mã lượt, thời gian thu,
+  nhận diện, sinh lời đáp, tổng hợp giọng và phát (kèm mốc từ lúc thả nút đến âm đầu tiên và đến
+  lúc phát xong), độ dài các nội dung và — khi lỗi — khâu cùng loại lỗi; nhật ký không chứa lời
+  nói hay lời đáp, giúp đối chiếu hiệu năng giữa các lần chạy trong cùng điều kiện mà không đặt
+  ngưỡng tốc độ nào.
 - Một lượt thoại hoàn chỉnh ngay trên máy: giữ nút để nói, thả nút để nghe lời đáp
   được nhận diện, sinh ra và đọc lớn liên tục mà không cần mạng; màn hình luôn cho
   thấy lượt đang ở bước nào (chờ → đang nghe → đang xử lý → đang phát, hoặc lỗi cần

@@ -188,6 +188,50 @@ gọi các bước phía sau mà mời bạn nói lại; mỗi lỗi (mic bị t
 hỏng một model, thiết bị phát không khả dụng) đều nêu đúng bước xử lý của khâu đó, và sau khi
 khắc phục xong bạn giữ nút để thử một lượt mới ngay — lời đáp cũ không bao giờ được phát lại.
 
+## Nhật ký chẩn đoán theo lượt
+
+Mỗi lượt giữ nút ghi đúng một dòng JSON vào nhật ký chẩn đoán, cùng một lượt xuyên suốt từ thu âm
+đến phát xong (hoặc đến bước lỗi). Nhật ký chỉ chứa mã lượt, khâu và loại lỗi (nếu có), thời gian
+từng bước và độ dài nội dung — không bao giờ chứa lời bạn nói hay lời đáp. Đây là công cụ để đối
+chiếu khi đo và xử lý sự cố, không phải lịch sử học tập; bạn xóa file bất cứ lúc nào.
+
+- **File nhật ký:** nếu đặt biến môi trường `PERLINGUAL_DIAGNOSTIC_LOG` (đường dẫn tuyệt đối, hoặc
+  tương đối so với thư mục làm việc khi mở ứng dụng) thì ghi vào file đó; ngược lại ghi ở
+  `%LOCALAPPDATA%\com.perlingual.app\logs\perlingual-diagnostic.jsonl`. Khi chạy phát triển
+  (`npm run tauri dev`), cùng dòng nhật ký cũng hiện trên terminal.
+- **Cách đọc một dòng:** `turn_id` là mã lượt; `attempt` là số lượt kể từ lúc mở ứng dụng;
+  `outcome` là `finished` (đã đọc xong), `stopped` (bạn bấm dừng phát) hoặc `failed`;
+  khi `failed`, `failed_stage` + `error_kind` nêu khâu và loại lỗi, còn các khâu đã chạy xong vẫn
+  giữ thời gian trong `timings_ms`. `lengths` chỉ gồm độ dài: `audio_ms` (đoạn thu),
+  `transcript_chars`, `reply_chars`, `reply_audio_ms`.
+- **Ý nghĩa các mốc (`timings_ms`, đơn vị mili giây):** `capture_ms` là thời gian giữ nút
+  (từ lúc ấn đến lúc thả); `stt_ms`/`llm_ms`/`tts_ms` là thời gian bước nhận diện/sinh lời đáp/
+  tổng hợp giọng chạy (riêng `tts_ms` gồm cả lúc mở thiết bị phát ở cuối bước); `playback_ms` là
+  từ lúc lời đáp bắt đầu phát đến khi phát xong, dừng hoặc lỗi; `release_to_first_audio_ms` đo từ
+  lúc thả nút đến lúc lời đáp bắt đầu phát; `release_to_finished_ms` đo từ lúc thả nút đến lúc
+  phát xong.
+- **Lượt đầu tiên sau khi mở ứng dụng** (`attempt` = 1) gồm thời gian nạp model lần đầu nằm trong
+  chính bước nạp nó, nên thường lâu hơn các lượt sau đã có sẵn model trong bộ nhớ — không so trực
+  tiếp lượt đầu với lượt sau.
+
+### Mốc đối chiếu đã ghi
+
+Số liệu dưới đây chỉ là mốc đối chiếu để các lần đo sau so sánh trong cùng điều kiện, không phải
+ngưỡng đạt/không đạt theo tốc độ. Điều kiện đo: Windows 10.0.26300, CPU Intel Core i5-11320H,
+RAM 16 GB, bản dựng debug, model local ggml-small.en.bin (nhận diện), qwen2.5-1.5b-instruct-q4_k_m.gguf
+(sinh lời đáp), model_q8f16.onnx + giọng af_bella.bin (đọc lời đáp); câu nói mẫu phát qua loa vào mic
+trong lúc giữ nút, đoạn thu dài 18.660 ms, transcript 13 ký tự, lời đáp 25 ký tự (âm đọc 2.275 ms).
+Một lượt thành công trọn vẹn (lượt đầu sau khi mở ứng dụng) ghi:
+
+```json
+{"attempt":1,"turn_id":1,"outcome":"finished","failed_stage":null,"error_kind":null,"timings_ms":{"capture_ms":19366,"stt_ms":16235,"llm_ms":5926,"tts_ms":8985,"release_to_first_audio_ms":31212,"playback_ms":2265,"release_to_finished_ms":33476},"lengths":{"audio_ms":18660,"transcript_chars":13,"reply_chars":25,"reply_audio_ms":2275}}
+```
+
+Một lượt lỗi do thiếu model nhận diện ghi khâu và loại lỗi cùng thời gian khâu đã xong:
+`failed_stage` = `stt`, `error_kind` = `model_missing`, `capture_ms` = 19395 (đã thu xong),
+`stt_ms` = 11 (dừng ngay khi phát hiện thiếu model), độ dài đoạn thu 18.660 ms. Bản debug chạy
+chậm hơn bản phát hành, nên chỉ đối chiếu trong cùng loại bản dựng và cùng điều kiện máy.
+
 ## Cấu trúc thư mục
 
 - `src/` — giao diện React/TypeScript (màn hình luyện nói)

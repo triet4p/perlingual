@@ -1,4 +1,5 @@
 mod capture;
+mod diagnostics;
 mod playback;
 mod reply;
 mod speech;
@@ -20,7 +21,8 @@ pub fn run() {
             playback::playback_state,
             transcription::transcribe_last_turn,
             reply::reply_to_transcript,
-            speech::speak_reply
+            speech::speak_reply,
+            diagnostics::write_diagnostic_log
         ])
         .run(tauri::generate_context!())
         .expect("error while running the Perlingual application");
