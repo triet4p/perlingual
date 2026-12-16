@@ -84,11 +84,15 @@ Kiểm tra toàn vẹn nếu muốn: `Get-FileHash models/ggml-small.en.bin -Alg
   rồi thử lại. Ứng dụng không tự chuyển sang dịch vụ trực tuyến; đặt file xong có thể thử lại
   ngay, không cần cài thêm gì.
 
-## Sinh lời đáp trên máy (LLM)
+## Sinh câu hỏi nối tiếp trên máy (LLM)
 
-Thả nút sau khi xem transcript: ứng dụng gửi câu vừa nói cho model ngôn ngữ chạy ngay trên
-máy (llama.cpp) và hiện lời đáp tiếng Anh ngắn trong phần **Lời đáp**. Lời đáp được giữ
-ngắn gọn để đọc/nghe nhanh (tối đa 80 token sinh ra). Model cần cài sẵn một lần (cần mạng
+Thả nút sau khi xem transcript: ứng dụng gửi bài luyện đang chọn, các lượt trao đổi thành
+công trước đó trong buổi và câu vừa nói cho model ngôn ngữ chạy ngay trên máy (llama.cpp),
+rồi hiện câu hỏi nối tiếp tiếng Anh ngắn trong phần **Câu hỏi nối tiếp**. Câu hỏi dùng một
+chi tiết bạn vừa nói và tạo cơ hội luyện mục tiêu của bài; nó có thể hỏi sâu thêm hoặc gợi ý,
+nhưng không bắt bạn lặp đúng một câu mẫu. Lượt trống hoặc lỗi không trở thành câu trả lời:
+không sinh câu hỏi và không ghi vào buổi luyện, bạn giữ nút nói lại theo luồng thường. Câu
+hỏi được giữ ngắn gọn để đọc/nghe nhanh (tối đa 80 token sinh ra). Model cần cài sẵn một lần (cần mạng
 một lần để tải), đúng một file Q4_K_M (~1,12 GB) từ kho GGUF chính thức của Qwen:
 
 ```powershell
@@ -105,7 +109,7 @@ môi trường `PERLINGUAL_LLM_MODEL` tới đường dẫn file model. Không c
 - Thiếu model hoặc model không nạp được (file hỏng, tải chưa đầy đủ): màn hình hướng dẫn
   đặt lại file `qwen2.5-1.5b-instruct-q4_k_m.gguf` vào thư mục `models/` (hoặc chỉnh
   `PERLINGUAL_LLM_MODEL`) rồi giữ nút để thử lại; transcript của lượt vừa nói vẫn hiện trên
-  màn hình. Ứng dụng không tự sinh lời đáp thay thế từ dịch vụ trực tuyến; đặt file xong có
+  màn hình. Ứng dụng không tự sinh câu hỏi thay thế từ dịch vụ trực tuyến; đặt file xong có
   thể thử lại ngay, không cần cài thêm gì.
 - Ghi chú khi build: llama.cpp được liên kết động (file `llama.dll`, `ggml.dll`, …) vì bản
   ggml tĩnh của nó trùng với bản whisper.cpp dùng chung sẽ khiến trình liên kết MSVC báo
@@ -113,11 +117,11 @@ môi trường `PERLINGUAL_LLM_MODEL` tới đường dẫn file model. Không c
   `target/debug/deps/`) để chạy dev và `cargo test` trực tiếp được; khi đóng gói bản cài đặt
   cần mang theo các DLL đó cùng ứng dụng.
 
-## Đọc lời đáp trên máy (TTS)
+## Đọc câu hỏi nối tiếp trên máy (TTS)
 
-Thả nút sau khi lời đáp hiện: ứng dụng chuyển lời đáp tiếng Anh thành giọng nói ngay trên
+Thả nút sau khi câu hỏi nối tiếp hiện: ứng dụng chuyển câu hỏi nối tiếp tiếng Anh thành giọng nói ngay trên
 máy (ONNX Runtime với model Kokoro-82M) và phát qua thiết bị đầu ra đang chọn, theo đúng
-đường phát đã dùng cho âm kiểm tra. Lời đáp dài được tổng hợp theo từng đoạn vừa với model
+đường phát đã dùng cho âm kiểm tra. Câu hỏi nối tiếp dài được tổng hợp theo từng đoạn vừa với model
 rồi nối thành một luồng phát duy nhất. Cần cài sẵn một lần (cần mạng một lần để tải), đúng
 hai file từ kho ONNX chính thức của Kokoro: model đã lượng tử `model_q8f16.onnx` (~86 MB)
 và đúng một giọng tiếng Anh `af_bella.bin` (~0,5 MB):
@@ -138,7 +142,7 @@ tới file giọng. Không cần model TTS nào khác.
 
 - Thiếu một trong hai file hoặc model/giọng không nạp được (file hỏng, tải chưa đầy đủ):
   màn hình hướng dẫn đặt lại hai file vào thư mục `models/` (hoặc chỉnh
-  `PERLINGUAL_TTS_MODEL` / `PERLINGUAL_TTS_VOICE`) rồi giữ nút để thử lại; lời đáp của lượt
+  `PERLINGUAL_TTS_MODEL` / `PERLINGUAL_TTS_VOICE`) rồi giữ nút để thử lại; câu hỏi nối tiếp của lượt
   vừa nói vẫn hiện trên màn hình. Ứng dụng không tự chuyển sang dịch vụ trực tuyến; đặt file
   xong có thể thử lại ngay, không cần cài thêm gì.
 - Ghi chú khi build: ONNX Runtime được nạp động từ `onnxruntime.dll` (cùng
@@ -178,7 +182,8 @@ hoặc mất kết nối trong lúc phát, màn hình nêu cách xử lý:
 ## Một lượt thoại hoàn chỉnh trên máy
 
 Giữ nút **Giữ để nói**, nói tiếng Anh gần mic, rồi thả nút: ứng dụng nhận diện câu vừa nói
-hiện ở phần **Lời vừa nói**, sinh lời đáp tiếng Anh hiện ở phần **Lời đáp**, rồi đọc lời đáp
+hiện ở phần **Lời vừa nói**, sinh câu hỏi nối tiếp tiếng Anh hiện ở phần **Câu hỏi nối tiếp**
+theo bài luyện đang chọn và chi tiết bạn vừa nói, rồi đọc câu hỏi
 đó qua loa/tai nghe — toàn bộ ngay trên máy, không cần mạng và không bao giờ tự chuyển sang
 dịch vụ trực tuyến, kể cả khi một bước local lỗi. Trạng thái lượt luôn hiện trên màn hình:
 **Chờ → Đang nghe… → Đang xử lý… → Đang phát… → Chờ**, hoặc **Có lỗi cần xử lý** khi một
@@ -186,7 +191,7 @@ bước cần bạn xử lý. Trong lúc đang xử lý hoặc đang phát, nút
 Lượt không thu được âm thanh, hoặc mic thu được nhưng không nhận diện được lời nói, sẽ không
 gọi các bước phía sau mà mời bạn nói lại; mỗi lỗi (mic bị từ chối/không khả dụng, thiếu hoặc
 hỏng một model, thiết bị phát không khả dụng) đều nêu đúng bước xử lý của khâu đó, và sau khi
-khắc phục xong bạn giữ nút để thử một lượt mới ngay — lời đáp cũ không bao giờ được phát lại.
+khắc phục xong bạn giữ nút để thử một lượt mới ngay — câu hỏi cũ không bao giờ được phát lại.
 
 ## Nhật ký chẩn đoán theo lượt
 

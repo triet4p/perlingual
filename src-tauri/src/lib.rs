@@ -20,7 +20,7 @@ pub fn run() {
             playback::stop_playback,
             playback::playback_state,
             transcription::transcribe_last_turn,
-            reply::reply_to_transcript,
+            reply::ask_follow_up,
             speech::speak_reply,
             diagnostics::write_diagnostic_log
         ])

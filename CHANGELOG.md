@@ -4,6 +4,21 @@
 
 ### Added
 
+- Sau câu mở đầu của bài luyện, mỗi lượt nói thành công dẫn đến một câu hỏi nối tiếp dùng chi
+  tiết người học vừa nói và tạo cơ hội luyện mục tiêu của bài đang chọn; đổi bài trước khi nói
+  thì câu mở đầu và các câu hỏi sau cùng theo bài mới. Câu hỏi có thể hỏi sâu hoặc gợi ý mà
+  không bắt người học lặp đúng câu mẫu. Lượt trống hoặc lỗi không trở thành câu trả lời và
+  không phát lại câu hỏi cũ; người học giữ nút nói lại theo luồng thường.
+- Trước khi bắt đầu nói, người học có thể đổi sang bài luyện khác trong danh sách bài đề xuất;
+  tình huống, câu mở đầu, mục tiêu và lý do cùng cập nhật theo bài được chọn, bài đã chọn thay
+  bài cũ cho buổi luyện. Không đổi bài giữa buổi đã bắt đầu, và lựa chọn không lưu qua khởi
+  động lại ứng dụng.
+- Trước lượt nói, màn hình luyện hiện bài luyện đề xuất gồm tình huống, câu mở đầu, mục tiêu có
+  thể quan sát được trong câu trả lời và lý do ngắn; bài khởi đầu không gán trình độ hay nhắc lỗi
+  cũ cho người học.
+- Màn hình luyện nói trong vỏ ứng dụng ba vùng (thanh trên, điều hướng bên, nội dung) với
+  giao diện sáng và tối tương đương theo hệ thống hoặc lựa chọn của người học; ở cửa sổ hẹp
+  điều hướng thu thành cột biểu tượng trước khi co chữ hay nút bấm.
 - Thêm nhật ký chẩn đoán theo từng lượt thoại: mỗi lượt ghi một dòng gồm mã lượt, thời gian thu,
   nhận diện, sinh lời đáp, tổng hợp giọng và phát (kèm mốc từ lúc thả nút đến âm đầu tiên và đến
   lúc phát xong), độ dài các nội dung và — khi lỗi — khâu cùng loại lỗi; nhật ký không chứa lời

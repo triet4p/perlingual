@@ -28,11 +28,12 @@ import {
   type TranscriptionFailure,
 } from "./transcription.ts";
 import {
+  askFollowUp,
   parseReplyFailure,
   replyFailureInstruction,
-  replyToTranscript,
   type ReplyFailure,
 } from "./reply.ts";
+import type { ConversationTurn } from "./reply.ts";
 import {
   parseSpeechFailure,
   playbackFailureFromSpeakError,
@@ -45,6 +46,8 @@ import {
   writeTurnDiagnostic,
   type TurnStage,
 } from "./diagnostics.ts";
+import { defaultLesson, lessonOptions } from "./lesson.ts";
+import { LessonPanel } from "./lesson-panel.tsx";
 
 /**
  * One speaking turn moves through these states:
@@ -52,8 +55,10 @@ import {
  * with error shown whenever a step needs the learner's attention.
  * This screen owns the hold-to-talk button: pressing starts microphone
  * capture in Rust, releasing ends the hold and hands that hold's audio to
- * local recognition; the transcript is shown and handed to the local reply
- * model, whose English text reply is shown too. A test-tone
+ * local recognition; the transcript is shown and handed to the local
+ * follow-up model together with the selected lesson and the exchanges so
+ * far, and its English follow-up question is shown and read aloud.
+ * A test-tone
  * control exercises the output playback path (playing vs finished,
  * guided output errors).
  */
@@ -66,6 +71,59 @@ const STATUS_LABELS: Record<TurnStatus, string> = {
   speaking: "Đang phát…",
   error: "Có lỗi cần xử lý",
 };
+
+function MicIcon() {
+  return (
+    <svg aria-hidden="true" focusable="false" height="16" viewBox="0 0 24 24" width="16" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8">
+      <rect height="10" rx="3" width="6" x="9" y="3" />
+      <path d="M5 11a7 7 0 0 0 14 0" />
+      <path d="M12 18v3" />
+    </svg>
+  );
+}
+
+function MoonIcon() {
+  return (
+    <svg aria-hidden="true" focusable="false" height="16" viewBox="0 0 24 24" width="16" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+    </svg>
+  );
+}
+
+function SunIcon() {
+  return (
+    <svg aria-hidden="true" focusable="false" height="16" viewBox="0 0 24 24" width="16" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8">
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+    </svg>
+  );
+}
+
+function VolumeIcon() {
+  return (
+    <svg aria-hidden="true" focusable="false" height="16" viewBox="0 0 24 24" width="16" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8">
+      <path d="M11 5 6 9H2v6h4l5 4V5z" />
+      <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+      <path d="M18.4 5.6a9 9 0 0 1 0 12.8" />
+    </svg>
+  );
+}
+
+function StopIcon() {
+  return (
+    <svg aria-hidden="true" focusable="false" height="16" viewBox="0 0 24 24" width="16" fill="currentColor" stroke="none">
+      <rect height="12" rx="2" width="12" x="6" y="6" />
+    </svg>
+  );
+}
+
+function BrandMark() {
+  return (
+    <svg aria-hidden="true" focusable="false" height="16" viewBox="0 0 24 24" width="16" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2">
+      <path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" />
+    </svg>
+  );
+}
 
 export default function App() {
   const [status, setStatus] = useState<TurnStatus>("idle");
@@ -81,6 +139,11 @@ export default function App() {
   const [reply, setReply] = useState<string | null>(null);
   const [replyFailure, setReplyFailure] = useState<ReplyFailure | null>(null);
   const [speechFailure, setSpeechFailure] = useState<SpeechFailure | null>(null);
+  // The chosen lesson lives only in memory for this launch — restarting
+  // the app proposes the default lesson again. Once a capture has
+  // started, practice is under way and the lesson stays fixed.
+  const [selectedLessonId, setSelectedLessonId] = useState(defaultLesson.id);
+  const [practiceStarted, setPracticeStarted] = useState(false);
 
   // Rust-side capture may be running even after the UI has already shown a
   // device error event; releasing the button must still end it there.
@@ -104,6 +167,12 @@ export default function App() {
   // (attempt 1 includes one-time model loading in its stage timings).
   const recorderRef = useRef<TurnRecorder | null>(null);
   const attemptRef = useRef(0);
+
+  // Successful exchanges of this session, in order: what the learner said
+  // and the follow-up question it drew. An exchange is recorded only after
+  // its question was generated, so an empty or failed turn never becomes
+  // part of the conversation the next question is built from.
+  const turnsRef = useRef<ConversationTurn[]>([]);
 
   // Every failure replaces the previous stage's guidance, so the screen
   // never shows recovery steps for two different stages at once.
@@ -244,10 +313,12 @@ export default function App() {
         setTranscript(null);
         setReply(null);
         // The hold is released: recognize locally while "processing" shows,
-        // generate the text reply on this machine, then read that reply
-        // aloud through the output device. The transition guard stays held
-        // until speaking starts, so no new hold can start while this turn
-        // is still being processed or sounding.
+        // generate the next follow-up question on this machine from the
+        // selected lesson, the exchanges so far and what the learner just
+        // said, then read that question aloud through the output device.
+        // The transition guard stays held until speaking starts, so no new
+        // hold can start while this turn is still being processed or
+        // sounding.
         setStatus("processing");
         try {
           recorderRef.current?.beginStage("stt");
@@ -255,12 +326,30 @@ export default function App() {
           recorderRef.current?.endStage("stt");
           recorderRef.current?.setTranscriptChars(result.text.length);
           setTranscript(result.text);
+          const learnerText = result.text.trim();
+          if (learnerText === "") {
+            // Nothing was recognized: this turn adds no evidence and asks
+            // no question. The learner simply holds the button again.
+            showTranscriptionFailure({ kind: "empty_transcript", detail: "" });
+            return;
+          }
           try {
+            const activeLesson =
+              lessonOptions.find((option) => option.id === selectedLessonId) ??
+              defaultLesson;
             recorderRef.current?.beginStage("llm");
-            const replyResult = await replyToTranscript(result.text);
+            const replyResult = await askFollowUp(
+              activeLesson,
+              turnsRef.current,
+              learnerText,
+            );
             recorderRef.current?.endStage("llm");
             recorderRef.current?.setReplyChars(replyResult.text.length);
             setReply(replyResult.text);
+            turnsRef.current = [
+              ...turnsRef.current,
+              { learner: learnerText, question: replyResult.text },
+            ];
             try {
               recorderRef.current?.beginStage("tts");
               replySpeechRef.current = true;
@@ -301,6 +390,7 @@ export default function App() {
     }
   }, [
     clearFailures,
+    selectedLessonId,
     showFailure,
     showPlaybackFailure,
     showReplyFailure,
@@ -335,6 +425,7 @@ export default function App() {
       const info = await startCapture();
       capturingRef.current = true;
       setStarted(info);
+      setPracticeStarted(true);
       setStatus("listening");
     } catch (error) {
       showFailure(parseFailure(error));
@@ -441,23 +532,100 @@ export default function App() {
     return () => window.removeEventListener("blur", onBlur);
   }, [endCapture]);
 
+  const [theme, setTheme] = useState<"light" | "dark">(() =>
+    document.documentElement.dataset.theme === "dark" ? "dark" : "light",
+  );
+  const toggleTheme = useCallback(() => {
+    const next = theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    try {
+      window.localStorage.setItem("perlingual-theme", next);
+    } catch {
+      // A denied storage write only loses the preference across launches.
+    }
+    setTheme(next);
+  }, [theme]);
+
   const isListening = status === "listening";
+  // One selected lesson drives the whole panel, so situation, opening
+  // line, goal and reason always switch together and practice never
+  // continues on the previous lesson. The picker locks at the first
+  // started capture (practiceStarted) and during every running turn.
+  const lesson =
+    lessonOptions.find((option) => option.id === selectedLessonId) ?? defaultLesson;
+  const lessonBusy =
+    status === "listening" || status === "processing" || status === "speaking";
 
   return (
-    <main className="practice-screen">
-      <header className="practice-header">
-        <h1>Perlingual</h1>
-        <p className="practice-subtitle">Luyện nói tiếng Anh ngay trên máy của bạn</p>
+    <div className="dws-shell">
+      <a className="skip-link" href="#practice-main">
+        Bỏ qua tới màn hình luyện nói
+      </a>
+      <header className="dws-topbar">
+        <span className="brand">
+          <span className="brand-mark" aria-hidden="true">
+            <BrandMark />
+          </span>
+          <span className="brand-name">Perlingual</span>
+        </span>
+        <span className="topbar-spacer" />
+        <button
+          type="button"
+          className="dws-button"
+          aria-label={theme === "dark" ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
+          onClick={toggleTheme}
+        >
+          {theme === "dark" ? <SunIcon /> : <MoonIcon />}
+          <span className="topbar-action-label">{theme === "dark" ? "Sáng" : "Tối"}</span>
+        </button>
       </header>
+      <div className="dws-workspace">
+        <nav className="dws-sidebar" aria-label="Điều hướng chính">
+          <p className="sidebar-section-label">Luyện tập</p>
+          <button
+            type="button"
+            className="dws-nav-item"
+            aria-current="page"
+            aria-label="Luyện nói"
+            title="Luyện nói"
+          >
+            <MicIcon />
+            <span className="dws-nav-label">Luyện nói</span>
+          </button>
+          <p className="sidebar-note">Chạy offline ngay trên máy</p>
+        </nav>
+        <main className="dws-main" id="practice-main" tabIndex={-1}>
+          <div className="page-header">
+            <div className="page-header-text">
+              <h1 className="dws-title">Luyện nói</h1>
+              <p className="page-subtitle">Luyện nói tiếng Anh ngay trên máy của bạn</p>
+            </div>
+            <p className={`turn-status turn-status--${status}`} role="status" aria-live="polite">
+              <span className="turn-status-dot" aria-hidden="true" />
+              {STATUS_LABELS[status]}
+            </p>
+          </div>
 
-      <section className="practice-panel" aria-label="Màn hình luyện nói">
-        <p className={`status status-${status}`} role="status" aria-live="polite">
-          {STATUS_LABELS[status]}
-        </p>
+          <LessonPanel
+            lesson={lesson}
+            options={lessonOptions}
+            selectedLessonId={selectedLessonId}
+            locked={practiceStarted}
+            busy={lessonBusy}
+            processing={status === "processing"}
+            onSelect={setSelectedLessonId}
+          />
+
+          <section
+            className="practice-panel"
+            aria-label="Màn hình luyện nói"
+            aria-busy={status === "processing"}
+          >
+            <div className="control-section">
 
         <button
           type="button"
-          className={`ptt-button${isListening ? " is-listening" : ""}`}
+          className={`dws-button dws-button--primary ptt-button${isListening ? " is-listening" : ""}`}
           aria-pressed={isListening}
           disabled={playingPlayback !== null || status === "processing"}
           onPointerDown={(event) => {
@@ -487,6 +655,7 @@ export default function App() {
           }}
           onContextMenu={(event) => event.preventDefault()}
         >
+          <MicIcon />
           {isListening ? "Đang ghi… thả để kết thúc" : "Giữ để nói"}
         </button>
         <p className="hint">
@@ -499,37 +668,40 @@ export default function App() {
           </p>
         )}
         {lastTurn !== null && (
-          <p className="capture-meta" role="status">
+          <p className="capture-meta capture-meta--success" role="status">
             Đã tiếp nhận lượt thu {(lastTurn.duration_ms / 1000).toFixed(1)} giây (
             {lastTurn.sample_rate} Hz, {lastTurn.channels} kênh, mức cao nhất{" "}
             {Math.round(lastTurn.peak_amplitude * 100)}%).
           </p>
         )}
         {failure !== null && (
-          <p className="failure-box" role="alert">
+          <p className="status-box status-box--error" role="alert">
             {failureInstruction(failure)}
           </p>
         )}
 
-        <div className="playback-controls">
+        <h2 className="control-section-title">Âm thanh kiểm tra</h2>
+        <div className="playback-controls" role="group" aria-label="Âm thanh kiểm tra">
           <button
             type="button"
-            className="playback-button"
+            className="dws-button playback-button"
             disabled={playingPlayback !== null || isListening || status === "processing"}
             onClick={() => {
               void playTone();
             }}
           >
+            <VolumeIcon />
             {playingPlayback !== null ? "Đang phát âm kiểm tra…" : "Nghe âm kiểm tra"}
           </button>
           {playingPlayback !== null && (
             <button
               type="button"
-              className="playback-button playback-button-stop"
+              className="dws-button dws-button--danger playback-button"
               onClick={() => {
                 void stopTone();
               }}
             >
+              <StopIcon />
               Dừng phát
             </button>
           )}
@@ -548,51 +720,66 @@ export default function App() {
           </p>
         )}
         {playbackNotice !== null && playingPlayback === null && (
-          <p className="capture-meta" role="status">
+          <p className="status-box status-box--success" role="status">
             {playbackNotice}
           </p>
         )}
         {playbackFailure !== null && (
-          <p className="failure-box" role="alert">
+          <p className="status-box status-box--error" role="alert">
             {playbackFailureInstruction(playbackFailure)}
           </p>
         )}
 
-        <div className="transcript" aria-label="Lời vừa nói">
-          <h2>Lời vừa nói</h2>
-          {transcript !== null ? (
-            <p className="transcript-text">{transcript}</p>
-          ) : (
-            <p className="transcript-empty">Transcript nhận diện từ giọng nói sẽ hiện tại đây.</p>
-          )}
-          {transcriptionFailure !== null && (
-            <p className="failure-box transcript-failure" role="alert">
-              {transcriptionFailureInstruction(transcriptionFailure)}
-            </p>
-          )}
-        </div>
+            </div>
+            <div>
+              <section className="result-section" aria-label="Lời vừa nói">
+                <h2 className="result-title">Lời vừa nói</h2>
+                {transcript !== null ? (
+                  <p className="result-text">{transcript}</p>
+                ) : status === "processing" ? (
+                  <>
+                    <div className="result-skeleton" aria-hidden="true">
+                      <div className="result-skeleton-bar" />
+                      <div className="result-skeleton-bar result-skeleton-bar--short" />
+                    </div>
+                    <p className="result-empty">Đang xử lý âm vừa thu…</p>
+                  </>
+                ) : (
+                  <p className="result-empty">Transcript nhận diện từ giọng nói sẽ hiện tại đây.</p>
+                )}
+                {transcriptionFailure !== null && (
+                  <p className="status-box status-box--error" role="alert">
+                    {transcriptionFailureInstruction(transcriptionFailure)}
+                  </p>
+                )}
+              </section>
 
-        <div className="transcript" aria-label="Lời đáp">
-          <h2>Lời đáp</h2>
-          {reply !== null ? (
-            <p className="transcript-text">{reply}</p>
-          ) : (
-            <p className="transcript-empty">
-              Lời đáp tiếng Anh sinh ngay trên máy sẽ hiện tại đây.
-            </p>
-          )}
-          {replyFailure !== null && (
-            <p className="failure-box transcript-failure" role="alert">
-              {replyFailureInstruction(replyFailure)}
-            </p>
-          )}
-          {speechFailure !== null && (
-            <p className="failure-box transcript-failure" role="alert">
-              {speechFailureInstruction(speechFailure)}
-            </p>
-          )}
-        </div>
-      </section>
-    </main>
+              <section className="result-section" aria-label="Câu hỏi nối tiếp">
+                <h2 className="result-title">Câu hỏi nối tiếp</h2>
+                {reply !== null ? (
+                  <p className="result-text">{reply}</p>
+                ) : status === "processing" && transcript !== null ? (
+                  <p className="result-empty">Đang sinh câu hỏi nối tiếp…</p>
+                ) : (
+                  <p className="result-empty">
+                    Câu hỏi nối tiếp tiếng Anh sinh ngay trên máy sẽ hiện tại đây.
+                  </p>
+                )}
+                {replyFailure !== null && (
+                  <p className="status-box status-box--error" role="alert">
+                    {replyFailureInstruction(replyFailure)}
+                  </p>
+                )}
+                {speechFailure !== null && (
+                  <p className="status-box status-box--error" role="alert">
+                    {speechFailureInstruction(speechFailure)}
+                  </p>
+                )}
+              </section>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
   );
 }
