@@ -1,0 +1,44 @@
+{
+  "schema": "omp-reviewed-snapshot/v1",
+  "task_id": "S01-T07",
+  "attempt_id": "RV1-R2",
+  "agent_id": "T07ReviewR1",
+  "worker_attempt_id": "A2",
+  "worker_artifact_path": "artifacts/sprint-1/s01-t07-a1-result.md",
+  "report_path": "artifacts/sprint-1/reviews/S01-T07-RV1-R2.md",
+  "manifest_path": "artifacts/sprint-1/reviews/S01-T07-RV1-R2.manifest.json",
+  "snapshot": {
+    "repository": "F:/ai-ml/perlingual/.git",
+    "worktree": "F:/ai-ml/perlingual",
+    "git_c_root": "F:/ai-ml/perlingual",
+    "target_ref": "main",
+    "base_commit_sha": null,
+    "scope": [
+      {
+        "path": "CHANGELOG.md",
+        "status": "added",
+        "base_mode": null,
+        "worktree_mode": "100644",
+        "base_blob_oid": null,
+        "worktree_raw_sha256": "d2745a08fa1415eb3a577618f2e302997b4698b4345211b9ca4b770919df1d49"
+      },
+      {
+        "path": "README.md",
+        "status": "added",
+        "base_mode": null,
+        "worktree_mode": "100644",
+        "base_blob_oid": null,
+        "worktree_raw_sha256": "86faece51170f255431543d9d35ea551953d357830b0aa142f176a523492a330"
+      },
+      {
+        "path": "src/App.tsx",
+        "status": "added",
+        "base_mode": null,
+        "worktree_mode": "100644",
+        "base_blob_oid": null,
+        "worktree_raw_sha256": "f2d5908497c3ddfdbc60620d7b928f91148ce222179f66d013b5177104306e68"
+      }
+    ]
+  },
+  "snapshot_sha256": "2774ae771a45cdb011b123ce0d28d386156372fb0d8605a9f29d1bb3b081469b"
+}
