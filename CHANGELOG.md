@@ -4,6 +4,11 @@
 
 ### Added
 
+- Phần đánh giá buổi nói chỉ kết luận từ mục tiêu của bài, các lượt nói đáng tin và gợi ý trong
+  buổi: nhận xét dẫn đúng câu người học đã nói, giải thích vì sao nên sửa hoặc nói tự nhiên hơn
+  và đề xuất bước luyện tiếp theo; phân biệt tự vận dụng được, dùng được với gợi ý, đã thử nhưng
+  chưa đạt và chưa có cơ hội; đoạn nhận diện sai, lời của ứng dụng và trích dẫn không có trong
+  buổi không được dùng làm bằng chứng, thiếu chứng cứ thì nêu giới hạn thay vì chấm phát âm.
 - Sau câu mở đầu của bài luyện, mỗi lượt nói thành công dẫn đến một câu hỏi nối tiếp dùng chi
   tiết người học vừa nói và tạo cơ hội luyện mục tiêu của bài đang chọn; đổi bài trước khi nói
   thì câu mở đầu và các câu hỏi sau cùng theo bài mới. Câu hỏi có thể hỏi sâu hoặc gợi ý mà

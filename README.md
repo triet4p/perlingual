@@ -117,6 +117,29 @@ môi trường `PERLINGUAL_LLM_MODEL` tới đường dẫn file model. Không c
   `target/debug/deps/`) để chạy dev và `cargo test` trực tiếp được; khi đóng gói bản cài đặt
   cần mang theo các DLL đó cùng ứng dụng.
 
+## Đánh giá buổi nói từ bằng chứng trong buổi
+
+Phần đánh giá (`src/assessment.ts`) xác định điều có thể kết luận từ mục tiêu của bài đang chọn,
+các lượt người học đã nói và gợi ý đã đưa trong buổi, mà không thêm màn hình kết thúc, không lưu
+báo cáo và không chấm phát âm. Mỗi nhận xét dẫn đúng câu người học đã nói trong buổi (trích dẫn là
+chuỗi con nguyên vẹn của transcript của lượt đó), giải thích vì sao nên sửa một điểm chưa có hoặc
+vì sao một cách nói nghe tự nhiên hơn trong cùng tình huống, và đề xuất bước luyện tiếp theo.
+Kết luận của từng phần trong mục tiêu phân biệt bốn trường hợp khác nhau: người học tự nói được
+mà không cần gợi ý; dùng được với gợi ý (chữ dùng lại từ gợi ý hoặc câu mẫu ứng dụng đưa trước
+lượt); đã có cơ hội trong hội thoại và đã thử nói về chủ đề nhưng phần đó chưa có; và chưa có cơ
+hội (chưa thấy lượt nào được nhận diện là mời hay thử phần đó) — hai trường hợp cuối không bị gộp thành một.
+
+Độ tin cậy của bằng chứng được xử lý rõ ràng. Nhận diện giọng nói hiện chỉ trả văn bản, không có tín hiệu độ tin cậy cho từng lượt, nên một trích dẫn khớp transcript chưa tự chứng minh máy đã
+nghe đúng lời đã nói. Lượt bị loại khỏi bằng chứng khi transcript là dấu hiệu nhận diện cho đoạn
+không có lời nói rõ ràng (ví dụ `[ Inaudible ]`), khi transcript trùng toàn bộ hoặc một đoạn liền
+của lời ứng dụng do mic thu lại tiếng phát, khi không nhận diện được lời nói, và — với các mẫu đối
+chiếu có sẵn lời đã nói — khi transcript không khớp mẫu đó. Lượt bị loại được nêu thành giới hạn
+của buổi thay vì dùng để nhận xét người học; khi không còn lượt đáng tin, phần đánh giá nói rõ
+chưa đủ bằng chứng để kết luận thay vì suy diễn tiến bộ hay chê phát âm. Nhận xét về một cách nói
+tự nhiên hơn chỉ áp dụng trong tình huống của bài có cách nói đó, và phần giải thích cho phần
+chưa đạt nói theo mẫu câu của bài đang luyện thay vì khẳng định người học chưa làm điều nào, vì
+việc nhận diện theo mẫu có thể bỏ sót cách diễn đạt khác.
+
 ## Đọc câu hỏi nối tiếp trên máy (TTS)
 
 Thả nút sau khi câu hỏi nối tiếp hiện: ứng dụng chuyển câu hỏi nối tiếp tiếng Anh thành giọng nói ngay trên
