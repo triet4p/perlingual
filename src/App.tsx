@@ -48,6 +48,9 @@ import {
 } from "./diagnostics.ts";
 import { defaultLesson, lessonOptions } from "./lesson.ts";
 import { LessonPanel } from "./lesson-panel.tsx";
+import { assessSession, type SessionAssessment } from "./assessment.ts";
+import { SessionFeedback } from "./session-feedback.tsx";
+import { BrandMark, MicIcon, MoonIcon, StopIcon, SunIcon, VolumeIcon } from "./icons.tsx";
 
 /**
  * One speaking turn moves through these states:
@@ -60,7 +63,8 @@ import { LessonPanel } from "./lesson-panel.tsx";
  * far, and its English follow-up question is shown and read aloud.
  * A test-tone
  * control exercises the output playback path (playing vs finished,
- * guided output errors).
+ * guided output errors). Ending the session assesses this session's
+ * recorded exchanges and shows feedback in place (see below).
  */
 type TurnStatus = "idle" | "listening" | "processing" | "speaking" | "error";
 
@@ -71,59 +75,6 @@ const STATUS_LABELS: Record<TurnStatus, string> = {
   speaking: "Đang phát…",
   error: "Có lỗi cần xử lý",
 };
-
-function MicIcon() {
-  return (
-    <svg aria-hidden="true" focusable="false" height="16" viewBox="0 0 24 24" width="16" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8">
-      <rect height="10" rx="3" width="6" x="9" y="3" />
-      <path d="M5 11a7 7 0 0 0 14 0" />
-      <path d="M12 18v3" />
-    </svg>
-  );
-}
-
-function MoonIcon() {
-  return (
-    <svg aria-hidden="true" focusable="false" height="16" viewBox="0 0 24 24" width="16" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8">
-      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-    </svg>
-  );
-}
-
-function SunIcon() {
-  return (
-    <svg aria-hidden="true" focusable="false" height="16" viewBox="0 0 24 24" width="16" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8">
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-    </svg>
-  );
-}
-
-function VolumeIcon() {
-  return (
-    <svg aria-hidden="true" focusable="false" height="16" viewBox="0 0 24 24" width="16" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8">
-      <path d="M11 5 6 9H2v6h4l5 4V5z" />
-      <path d="M15.5 8.5a5 5 0 0 1 0 7" />
-      <path d="M18.4 5.6a9 9 0 0 1 0 12.8" />
-    </svg>
-  );
-}
-
-function StopIcon() {
-  return (
-    <svg aria-hidden="true" focusable="false" height="16" viewBox="0 0 24 24" width="16" fill="currentColor" stroke="none">
-      <rect height="12" rx="2" width="12" x="6" y="6" />
-    </svg>
-  );
-}
-
-function BrandMark() {
-  return (
-    <svg aria-hidden="true" focusable="false" height="16" viewBox="0 0 24 24" width="16" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="2">
-      <path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4" />
-    </svg>
-  );
-}
 
 export default function App() {
   const [status, setStatus] = useState<TurnStatus>("idle");
@@ -141,9 +92,12 @@ export default function App() {
   const [speechFailure, setSpeechFailure] = useState<SpeechFailure | null>(null);
   // The chosen lesson lives only in memory for this launch — restarting
   // the app proposes the default lesson again. Once a capture has
-  // started, practice is under way and the lesson stays fixed.
+  // started, practice is under way and the lesson stays fixed for this
+  // session. Ending shows feedback; a new session clears old turns and
+  // unlocks the picker, so the lock lasts one session, not the launch.
   const [selectedLessonId, setSelectedLessonId] = useState(defaultLesson.id);
   const [practiceStarted, setPracticeStarted] = useState(false);
+  const [assessment, setAssessment] = useState<SessionAssessment | null>(null);
 
   // Rust-side capture may be running even after the UI has already shown a
   // device error event; releasing the button must still end it there.
@@ -168,11 +122,13 @@ export default function App() {
   const recorderRef = useRef<TurnRecorder | null>(null);
   const attemptRef = useRef(0);
 
-  // Successful exchanges of this session, in order: what the learner said
-  // and the follow-up question it drew. An exchange is recorded only after
-  // its question was generated, so an empty or failed turn never becomes
-  // part of the conversation the next question is built from.
-  const turnsRef = useRef<ConversationTurn[]>([]);
+  // Successful exchanges of this session, in order, with the prompt that
+  // preceded each turn and its capture peak — what the assessment needs.
+  // Recorded only after a question was generated, so an empty or failed
+  // turn never becomes part of the conversation or the evidence.
+  const turnsRef = useRef<
+    Array<ConversationTurn & { prompt: string; peakAmplitude?: number }>
+  >([]);
 
   // Every failure replaces the previous stage's guidance, so the screen
   // never shows recovery steps for two different stages at once.
@@ -346,9 +302,18 @@ export default function App() {
             recorderRef.current?.endStage("llm");
             recorderRef.current?.setReplyChars(replyResult.text.length);
             setReply(replyResult.text);
+            const turnPrompt =
+              turnsRef.current.length > 0
+                ? turnsRef.current[turnsRef.current.length - 1].question
+                : activeLesson.openingLine;
             turnsRef.current = [
               ...turnsRef.current,
-              { learner: learnerText, question: replyResult.text },
+              {
+                learner: learnerText,
+                question: replyResult.text,
+                prompt: turnPrompt,
+                peakAmplitude: turn.peak_amplitude,
+              },
             ];
             try {
               recorderRef.current?.beginStage("tts");
@@ -550,11 +515,38 @@ export default function App() {
   // One selected lesson drives the whole panel, so situation, opening
   // line, goal and reason always switch together and practice never
   // continues on the previous lesson. The picker locks at the first
-  // started capture (practiceStarted) and during every running turn.
+  // started capture (practiceStarted) and during every running turn;
+  // it unlocks only when a new session starts after this one ends.
   const lesson =
     lessonOptions.find((option) => option.id === selectedLessonId) ?? defaultLesson;
   const lessonBusy =
     status === "listening" || status === "processing" || status === "speaking";
+
+  // Ending the session assesses only this session's recorded exchanges
+  // against the selected lesson. It is refused while a turn is running
+  // or sounding, so no turn is assessed half-way; with no usable turns
+  // the assessment states its limits instead of remarks. Nothing is
+  // persisted: the result lives only until a new session starts.
+  const endSession = useCallback(() => {
+    if (assessment !== null || lessonBusy || playingPlayback !== null ||
+      capturingRef.current || transitionRef.current ||
+      playingRef.current || playbackBusyRef.current) return;
+    setAssessment(assessSession({
+      lessonId: lesson.id, situation: lesson.situation, goal: lesson.goal,
+      turns: turnsRef.current.map((t) => ({ learner: t.learner, prompt: t.prompt, peakAmplitude: t.peakAmplitude })),
+    }));
+  }, [assessment, lesson, lessonBusy, playingPlayback]);
+
+  // A new session starts clean: old exchanges, transcript, reply and
+  // failures are discarded, the lesson proposal returns to the default
+  // and the picker unlocks for a choice before the next first capture.
+  const startNewSession = useCallback(() => {
+    turnsRef.current = []; recorderRef.current = null;
+    setAssessment(null); setPracticeStarted(false);
+    setSelectedLessonId(defaultLesson.id);
+    setTranscript(null); setReply(null); setLastTurn(null); setStarted(null);
+    setPlaybackNotice(null); clearFailures(); setStatus("idle");
+  }, [clearFailures]);
 
   return (
     <div className="dws-shell">
@@ -627,7 +619,7 @@ export default function App() {
           type="button"
           className={`dws-button dws-button--primary ptt-button${isListening ? " is-listening" : ""}`}
           aria-pressed={isListening}
-          disabled={playingPlayback !== null || status === "processing"}
+          disabled={assessment !== null || playingPlayback !== null || status === "processing"}
           onPointerDown={(event) => {
             if (event.button !== 0) {
               return;
@@ -662,6 +654,16 @@ export default function App() {
           Giữ nút để bắt đầu thu âm qua mic, thả nút để kết thúc lượt; phần vừa nói sẽ được
           nhận diện ngay trên máy và hiện thành lời ở phần “Lời vừa nói” bên dưới.
         </p>
+        <div className="session-end-controls">
+          <button type="button" className="dws-button session-end-button"
+            disabled={assessment !== null || lessonBusy || playingPlayback !== null}
+            onClick={endSession}>Kết thúc buổi</button>
+          <p className="hint">
+            Bấm <strong>Kết thúc buổi</strong> để xem phản hồi từ chính các câu đã nói trong
+            buổi; nút tạm khóa khi một lượt đang chạy hay đang phát, và kết thúc khi chưa có
+            lượt dùng được sẽ nêu giới hạn thay vì nhận xét.
+          </p>
+        </div>
         {started !== null && (
           <p className="capture-meta">
             Mic: {started.device_name} · {started.sample_rate} Hz · {started.channels} kênh
@@ -685,7 +687,12 @@ export default function App() {
           <button
             type="button"
             className="dws-button playback-button"
-            disabled={playingPlayback !== null || isListening || status === "processing"}
+            disabled={
+              assessment !== null ||
+              playingPlayback !== null ||
+              isListening ||
+              status === "processing"
+            }
             onClick={() => {
               void playTone();
             }}
@@ -778,6 +785,10 @@ export default function App() {
               </section>
             </div>
           </section>
+
+          {assessment !== null && (
+            <SessionFeedback assessment={assessment} onStartNewSession={startNewSession} />
+          )}
         </main>
       </div>
     </div>
