@@ -120,9 +120,17 @@ môi trường `PERLINGUAL_LLM_MODEL` tới đường dẫn file model. Không c
 ## Đánh giá buổi nói từ bằng chứng trong buổi
 
 Phần đánh giá (`src/assessment.ts`) xác định điều có thể kết luận từ mục tiêu của bài đang chọn,
-các lượt người học đã nói và gợi ý đã đưa trong buổi, mà không thêm màn hình kết thúc, không lưu
-báo cáo và không chấm phát âm. Mỗi nhận xét dẫn đúng câu người học đã nói trong buổi (trích dẫn là
-chuỗi con nguyên vẹn của transcript của lượt đó), giải thích vì sao nên sửa một điểm chưa có hoặc
+các lượt người học đã nói và gợi ý đã đưa trong buổi, không lưu báo cáo và không chấm phát âm.
+Khi người học bấm **Kết thúc buổi** trên màn hình luyện, phần phản hồi cuối buổi hiện ngay tại
+chỗ từ đúng các lượt đã ghi nhận của buổi đang mở (kèm số lượt của từng trích dẫn để đối chiếu
+với transcript phía trên); nút kết thúc tạm khóa trong lúc một lượt đang chạy hoặc đang phát,
+và kết thúc khi chưa có lượt nào đáng tin thì phần phản hồi nêu giới hạn của buổi thay vì nhận
+xét — không tạo nhận xét khi thiếu bằng chứng. Bấm **Bắt đầu buổi mới** sẽ xóa các lượt của
+buổi vừa kết thúc khỏi bộ nhớ, đưa bài đề xuất về bài khởi đầu và mở lại phần chọn bài, nên
+khóa chọn bài giữa buổi chỉ kéo dài trong một buổi chứ không suốt lần chạy ứng dụng; không có
+lịch sử học nào được lưu qua khởi động lại.
+Mỗi nhận xét dẫn đúng câu người học đã nói trong buổi (trích dẫn là chuỗi con nguyên vẹn của
+transcript của lượt đó), giải thích vì sao nên sửa một điểm chưa có hoặc
 vì sao một cách nói nghe tự nhiên hơn trong cùng tình huống, và đề xuất bước luyện tiếp theo.
 Kết luận của từng phần trong mục tiêu phân biệt bốn trường hợp khác nhau: người học tự nói được
 mà không cần gợi ý; dùng được với gợi ý (chữ dùng lại từ gợi ý hoặc câu mẫu ứng dụng đưa trước

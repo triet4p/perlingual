@@ -4,6 +4,11 @@
 
 ### Added
 
+- Kết thúc buổi ngay trên màn hình luyện để xem phản hồi cuối buổi: mỗi nhận xét dẫn đúng câu
+  người học đã nói trong buổi kèm số lượt để đối chiếu với transcript, nói rõ điều đã làm được,
+  điểm ưu tiên luyện thêm và bước luyện tiếp theo; kết thúc khi chưa có lượt nào đáng tin thì
+  nêu giới hạn của buổi thay vì nhận xét. Bắt đầu buổi mới xóa dữ liệu buổi cũ khỏi bộ nhớ,
+  không lẫn vào buổi mới, và không có lịch sử học nào được lưu trên máy.
 - Phần đánh giá buổi nói chỉ kết luận từ mục tiêu của bài, các lượt nói đáng tin và gợi ý trong
   buổi: nhận xét dẫn đúng câu người học đã nói, giải thích vì sao nên sửa hoặc nói tự nhiên hơn
   và đề xuất bước luyện tiếp theo; phân biệt tự vận dụng được, dùng được với gợi ý, đã thử nhưng
