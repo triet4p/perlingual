@@ -1,11 +1,24 @@
 import { useEffect, useState } from "react";
 import {
+  DELETE_SESSION_CONFIRM_COPY,
+  DELETION_SCOPE_NOTE,
+  SESSION_ALREADY_GONE_NOTICE,
+  SESSION_DELETED_NOTICE,
+  WIPE_ALL_CONFIRM_COPY,
+  deleteFailureInstruction,
+  wipeAllNotice,
+  type DeletionNotice,
+  type SessionDeleteState,
+  type WipeAllState,
+} from "./history-deletion.ts";
+import {
   HISTORY_STORAGE_NOTE,
   historyDetailView,
   historyFailureInstruction,
   historyListView,
 } from "./history.ts";
 import { useSessionHistory } from "./use-history.ts";
+import { useHistoryDeletion } from "./use-history-deletion.ts";
 
 interface HistoryPanelProps {
   /**
@@ -15,30 +28,62 @@ interface HistoryPanelProps {
    * sit over a running turn.
    */
   busy: boolean;
+  /**
+   * Stored learning data changed (a session was deleted, or all of
+   * it was wiped). The practice screen recomputes its lesson
+   * suggestion from what remains, under its existing guards.
+   */
+  onDataDeleted?: () => void;
 }
 
 /**
- * Read-only history inside the practice screen: the saved sessions,
- * newest first, and one saved report that can be cross-checked
- * against its stored transcript turn by turn. Opening, closing, or
- * reading history changes nothing about the lesson selected or the
- * session in progress — it only reads what ending a session saved.
- * Dropped transcript turns stay visible, marked as not evidence.
+ * History inside the practice screen: the saved sessions, newest
+ * first, and one saved report that can be cross-checked against
+ * its stored transcript turn by turn. The surface also deletes
+ * stored data — one session at a time, or all of it — behind
+ * two-step confirms; reading history changes nothing about the
+ * lesson selected or the session in progress. Dropped transcript
+ * turns stay visible, marked as not evidence.
  */
-export function HistoryPanel({ busy }: HistoryPanelProps) {
+export function HistoryPanel({ busy, onDataDeleted }: HistoryPanelProps) {
   const [open, setOpen] = useState(false);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
   const { listLoad, detailLoad, reloadList, openSession, closeSession } =
     useSessionHistory(open);
   const listView = historyListView(listLoad);
 
+  // A deleted session's detail is dropped, never left cached, and
+  // the list reloads so the surface shows exactly what remains.
+  const handleSessionDeleted = (sessionId: string) => {
+    if (selectedSessionId === sessionId) {
+      setSelectedSessionId(null);
+      closeSession();
+    }
+    reloadList();
+    onDataDeleted?.();
+  };
+
+  const handleWipedAll = () => {
+    setSelectedSessionId(null);
+    closeSession();
+    reloadList();
+    onDataDeleted?.();
+  };
+
+  const deletion = useHistoryDeletion({
+    onSessionDeleted: handleSessionDeleted,
+    onWipedAll: handleWipedAll,
+  });
+  const resetDeletion = deletion.reset;
+
   useEffect(() => {
     if (busy && open) {
       setOpen(false);
       setSelectedSessionId(null);
       closeSession();
+      resetDeletion();
     }
-  }, [busy, open, closeSession]);
+  }, [busy, open, closeSession, resetDeletion]);
 
   const pickSession = (sessionId: string) => {
     setSelectedSessionId(sessionId);
@@ -48,6 +93,13 @@ export function HistoryPanel({ busy }: HistoryPanelProps) {
   const backToList = () => {
     setSelectedSessionId(null);
     closeSession();
+  };
+
+  const closePanel = () => {
+    setOpen(false);
+    setSelectedSessionId(null);
+    closeSession();
+    deletion.reset();
   };
 
   if (!open) {
@@ -60,7 +112,10 @@ export function HistoryPanel({ busy }: HistoryPanelProps) {
             className="dws-button"
             disabled={busy}
             aria-expanded={false}
-            onClick={() => setOpen(true)}
+            onClick={() => {
+              deletion.reset();
+              setOpen(true);
+            }}
           >
             Mở lịch sử
           </button>
@@ -78,20 +133,16 @@ export function HistoryPanel({ busy }: HistoryPanelProps) {
     <section className="history-panel" aria-label="Lịch sử buổi đã luyện">
       <div className="history-head">
         <h2 className="lesson-title">Lịch sử buổi đã luyện</h2>
-        <button
-          type="button"
-          className="dws-button"
-          aria-expanded={true}
-          onClick={() => {
-            setOpen(false);
-            setSelectedSessionId(null);
-            closeSession();
-          }}
-        >
+        <button type="button" className="dws-button" aria-expanded={true} onClick={closePanel}>
           Đóng lịch sử
         </button>
       </div>
       <p className="hint history-note">{HISTORY_STORAGE_NOTE}</p>
+      {deletion.notice !== null && (
+        <p className="status-box status-box--success" role="status">
+          {deletionNoticeText(deletion.notice)}
+        </p>
+      )}
 
       {detailLoad !== null ? (
         <>
@@ -100,6 +151,16 @@ export function HistoryPanel({ busy }: HistoryPanelProps) {
               Tất cả buổi đã lưu
             </button>
           </p>
+          {selectedSessionId !== null && (
+            <SessionDeleteControls
+              sessionId={selectedSessionId}
+              state={deletion.sessionDelete}
+              deleting={deletion.deleting}
+              onAsk={deletion.askDelete}
+              onCancel={deletion.cancelDelete}
+              onConfirm={deletion.confirmDelete}
+            />
+          )}
           {detailLoad.kind === "loading" && (
             <p className="result-empty" role="status">
               Đang đọc buổi đã lưu trên máy…
@@ -128,10 +189,19 @@ export function HistoryPanel({ busy }: HistoryPanelProps) {
           Đang đọc lịch sử đã lưu trên máy…
         </p>
       ) : listView.kind === "empty" ? (
-        <p className="status-box" role="status">
-          Chưa có buổi nào được lưu trên máy này. Khi bạn kết thúc một buổi, báo cáo và
-          transcript của buổi đó sẽ hiện tại đây để xem lại. {HISTORY_STORAGE_NOTE}
-        </p>
+        <>
+          <p className="status-box" role="status">
+            Chưa có buổi nào được lưu trên máy này. Khi bạn kết thúc một buổi, báo cáo và
+            transcript của buổi đó sẽ hiện tại đây để xem lại. {HISTORY_STORAGE_NOTE}
+          </p>
+          <WipeAllControls
+            state={deletion.wipeAll}
+            deleting={deletion.deleting}
+            onArm={deletion.armWipe}
+            onCancel={deletion.cancelWipe}
+            onConfirm={deletion.confirmWipe}
+          />
+        </>
       ) : listView.kind === "error" ? (
         <div className="status-box status-box--error" role="alert">
           <p>{listView.message}</p>
@@ -142,10 +212,11 @@ export function HistoryPanel({ busy }: HistoryPanelProps) {
       ) : (
         <ul className="history-list">
           {listView.summaries.map((summary) => (
-            <li key={summary.sessionId}>
+            <li key={summary.sessionId} className="history-list-item">
               <button
                 type="button"
                 className="history-item"
+                disabled={deletion.deleting}
                 onClick={() => pickSession(summary.sessionId)}
               >
                 <span className="history-item-situation">{summary.situation}</span>
@@ -164,11 +235,202 @@ export function HistoryPanel({ busy }: HistoryPanelProps) {
                     ` · ${summary.observationCount} quan sát`}
                 </span>
               </button>
+              <SessionDeleteControls
+                sessionId={summary.sessionId}
+                state={deletion.sessionDelete}
+                deleting={deletion.deleting}
+                onAsk={deletion.askDelete}
+                onCancel={deletion.cancelDelete}
+                onConfirm={deletion.confirmDelete}
+              />
             </li>
           ))}
         </ul>
       )}
+      {detailLoad === null && listView.kind === "data" && (
+        <WipeAllControls
+          state={deletion.wipeAll}
+          deleting={deletion.deleting}
+          onArm={deletion.armWipe}
+          onCancel={deletion.cancelWipe}
+          onConfirm={deletion.confirmWipe}
+        />
+      )}
     </section>
+  );
+}
+
+function deletionNoticeText(notice: DeletionNotice): string {
+  switch (notice.kind) {
+    case "session-deleted":
+      return SESSION_DELETED_NOTICE;
+    case "session-already-gone":
+      return SESSION_ALREADY_GONE_NOTICE;
+    case "wiped-all":
+      return wipeAllNotice(notice.removed);
+  }
+}
+
+interface SessionDeleteControlsProps {
+  sessionId: string;
+  state: SessionDeleteState;
+  deleting: boolean;
+  onAsk: (sessionId: string) => void;
+  onCancel: () => void;
+  onConfirm: () => void;
+}
+
+/**
+ * The two-step delete for one session, inline where the session is
+ * listed or opened: ask, then confirm with the scope spelled out.
+ * While a deletion runs the controls lock; a failure stays on this
+ * item, says it was not deleted, and offers the confirmed retry.
+ */
+function SessionDeleteControls({
+  sessionId,
+  state,
+  deleting,
+  onAsk,
+  onCancel,
+  onConfirm,
+}: SessionDeleteControlsProps) {
+  const mine =
+    (state.kind === "confirming" ||
+      state.kind === "pending" ||
+      state.kind === "error") &&
+    state.sessionId === sessionId
+      ? state
+      : null;
+  if (mine === null) {
+    return (
+      <button
+        type="button"
+        className="dws-button dws-button--danger history-delete-button"
+        disabled={deleting}
+        onClick={() => onAsk(sessionId)}
+      >
+        Xóa buổi này
+      </button>
+    );
+  }
+  if (mine.kind === "pending") {
+    return (
+      <div className="status-box history-confirm" role="status" aria-busy="true">
+        <p>Đang xóa buổi này trên máy…</p>
+        <button type="button" className="dws-button dws-button--danger" disabled>
+          Đang xóa…
+        </button>
+      </div>
+    );
+  }
+  if (mine.kind === "error") {
+    return (
+      <div className="status-box status-box--error history-confirm" role="alert">
+        <p>{deleteFailureInstruction(mine.failure, "session")}</p>
+        <div className="history-delete-actions">
+          <button type="button" className="dws-button dws-button--danger" onClick={onConfirm}>
+            Thử xóa lại
+          </button>
+          <button type="button" className="dws-button" onClick={onCancel}>
+            Để lại buổi này
+          </button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="status-box history-confirm" role="group" aria-label="Xác nhận xóa buổi này">
+      <p>{DELETE_SESSION_CONFIRM_COPY}</p>
+      <p className="hint">{DELETION_SCOPE_NOTE}</p>
+      <div className="history-delete-actions">
+        <button type="button" className="dws-button dws-button--danger" onClick={onConfirm}>
+          Xóa hẳn buổi này
+        </button>
+        <button type="button" className="dws-button" onClick={onCancel}>
+          Giữ lại buổi này
+        </button>
+      </div>
+    </div>
+  );
+}
+
+interface WipeAllControlsProps {
+  state: WipeAllState;
+  deleting: boolean;
+  onArm: () => void;
+  onCancel: () => void;
+  onConfirm: () => void;
+}
+
+/**
+ * Wiping everything stored needs a stronger confirm than one
+ * session: the danger button arms first with the full scope spelled
+ * out, and only a second press executes. A failure keeps the data
+ * and says so, with the confirmed retry beside it.
+ */
+function WipeAllControls({ state, deleting, onArm, onCancel, onConfirm }: WipeAllControlsProps) {
+  if (state.kind === "pending") {
+    return (
+      <div className="history-wipe" role="status" aria-busy="true">
+        <p>Đang xóa toàn bộ dữ liệu học trên máy…</p>
+        <button type="button" className="dws-button dws-button--danger" disabled>
+          Đang xóa toàn bộ…
+        </button>
+      </div>
+    );
+  }
+  if (state.kind === "error") {
+    return (
+      <div className="history-wipe status-box status-box--error" role="alert">
+        <p>{deleteFailureInstruction(state.failure, "all")}</p>
+        <div className="history-delete-actions">
+          <button type="button" className="dws-button dws-button--danger" onClick={onConfirm}>
+            Thử xóa lại
+          </button>
+          <button type="button" className="dws-button" onClick={onCancel}>
+            Giữ lại dữ liệu
+          </button>
+        </div>
+      </div>
+    );
+  }
+  if (state.kind === "armed") {
+    return (
+      <div className="history-wipe status-box status-box--error history-confirm" role="alert">
+        <p>{WIPE_ALL_CONFIRM_COPY}</p>
+        <p className="hint">{DELETION_SCOPE_NOTE}</p>
+        <div className="history-delete-actions">
+          <button
+            type="button"
+            className="dws-button dws-button--danger"
+            aria-pressed={true}
+            onClick={onConfirm}
+          >
+            Nhấn lần nữa để xóa toàn bộ
+          </button>
+          <button type="button" className="dws-button" onClick={onCancel}>
+            Giữ lại dữ liệu
+          </button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="history-wipe">
+      <h3 className="feedback-heading">Xóa toàn bộ dữ liệu học</h3>
+      <p className="hint">
+        Xóa tất cả buổi đã lưu cùng transcript, kết quả đánh giá và các quan sát rút từ những
+        buổi đó trên máy này.
+      </p>
+      <button
+        type="button"
+        className="dws-button dws-button--danger"
+        disabled={deleting}
+        onClick={onArm}
+      >
+        Xóa toàn bộ dữ liệu học
+      </button>
+    </div>
   );
 }
 

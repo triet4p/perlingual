@@ -100,7 +100,7 @@ export default function App() {
   const [practiceStarted, setPracticeStarted] = useState(false);
   const [assessment, setAssessment] = useState<SessionAssessment | null>(null);
   const { saveState, canRetrySave, beginSave, retrySave, clearSave } = useSessionSave();
-  const { suggestedLesson, refreshSuggestion, noteManualSelect, notePracticeStarted } = useLessonSuggestion(setSelectedLessonId);
+  const { suggestedLesson, refreshSuggestion, refreshSuggestionAfterDeletion, noteManualSelect, notePracticeStarted } = useLessonSuggestion(setSelectedLessonId);
 
   // Rust-side capture may be running even after the UI has already shown a
   // device error event; releasing the button must still end it there.
@@ -588,7 +588,7 @@ export default function App() {
             </p>
           </div>
 
-          <HistoryPanel busy={lessonBusy || playingPlayback !== null || assessment !== null} />
+          <HistoryPanel busy={lessonBusy || playingPlayback !== null || assessment !== null} onDataDeleted={() => void refreshSuggestionAfterDeletion()} />
 
           <LessonPanel
             lesson={lesson}

@@ -27,6 +27,16 @@ export function loadSessionDetail(sessionId: string): Promise<StoredSessionRecor
   return invoke<StoredSessionRecord>("get_session", { sessionId });
 }
 
+/** Deletes one stored session with its turns and observations. */
+export function deleteStoredSession(sessionId: string): Promise<void> {
+  return invoke<void>("delete_session", { sessionId });
+}
+
+/** Deletes every stored session; resolves with how many were removed. */
+export function wipeAllStoredData(): Promise<number> {
+  return invoke<number>("wipe_all_learning_data");
+}
+
 export type HistoryDetailLoad =
   | { kind: "loading" }
   | { kind: "loaded"; record: StoredSessionRecord }

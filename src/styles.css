@@ -714,6 +714,14 @@ textarea {
 .history-turn p { margin: 0 0 var(--dws-space-1); overflow-wrap: anywhere; }
 .history-turn--dropped { background: var(--dws-surface-subtle); color: var(--dws-text-muted); }
 .history-turn-prompt { color: var(--dws-text-muted); }
+.history-list-item { display: flex; flex-direction: column; gap: var(--dws-space-2); }
+.history-delete-button { align-self: flex-start; }
+.history-confirm { margin-top: var(--dws-space-2); }
+.history-confirm p { margin: 0 0 var(--dws-space-2); }
+.history-delete-actions { display: flex; flex-wrap: wrap; gap: var(--dws-space-2); }
+.history-wipe { border-top: 1px solid var(--dws-border); margin-top: var(--dws-space-4); padding-top: var(--dws-space-3); }
+.history-wipe .feedback-heading { margin-top: 0; }
+.dws-button--danger[aria-pressed="true"] { background: var(--dws-danger); color: #ffffff; }
 
 /* --- Responsive: collapse the sidebar before shrinking text or controls --- */
 

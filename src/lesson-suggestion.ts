@@ -94,9 +94,46 @@ export function useLessonSuggestion(
     setSelectedLessonId(proposed.id);
   }, [setSelectedLessonId]);
 
+  /**
+   * Reloads the proposal after stored learning data was deleted,
+   * without the reset `refreshSuggestion` performs for a new
+   * session. The generation still advances, so a load already in
+   * flight cannot land afterwards; but a manual lesson choice and
+   * the practice lock are kept, so the fresh proposal is selected
+   * only before the first turn and only when the learner has not
+   * chosen a lesson since — exactly the window in which a stale
+   * suggestion could otherwise keep citing deleted data. A started
+   * session's lesson never changes, and a manual choice stands.
+   */
+  const refreshSuggestionAfterDeletion = useCallback(async () => {
+    generationRef.current += 1;
+    const loadGeneration = generationRef.current;
+    const proposed = await loadSuggestedLesson();
+    if (loadGeneration !== generationRef.current) {
+      return;
+    }
+    setSuggestedLesson(proposed);
+    if (
+      shouldApplyLoadedSuggestion({
+        loadGeneration,
+        currentGeneration: generationRef.current,
+        manualChoice: manualChoiceRef.current,
+        practiceStarted: practiceStartedRef.current,
+      })
+    ) {
+      setSelectedLessonId(proposed.id);
+    }
+  }, [setSelectedLessonId]);
+
   useEffect(() => {
     void refreshSuggestion();
   }, [refreshSuggestion]);
 
-  return { suggestedLesson, refreshSuggestion, noteManualSelect, notePracticeStarted };
+  return {
+    suggestedLesson,
+    refreshSuggestion,
+    refreshSuggestionAfterDeletion,
+    noteManualSelect,
+    notePracticeStarted,
+  };
 }
