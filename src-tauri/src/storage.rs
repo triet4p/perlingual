@@ -437,17 +437,6 @@ impl LearningStore {
         }))
     }
 
-    /// Delete one session. Its transcript turns and observations are
-    /// removed with it by the foreign-key cascades, so nothing sourced
-    /// from the deleted session remains. Returns whether a session with
-    /// that id was stored.
-    pub fn delete_session(&mut self, session_id: &str) -> Result<bool, StorageError> {
-        let deleted = self.connection.execute(
-            "DELETE FROM sessions WHERE session_id = ?1",
-            params![session_id],
-        )?;
-        Ok(deleted > 0)
-    }
 }
 
 fn check_integrity(connection: &Connection) -> Result<(), StorageError> {

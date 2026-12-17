@@ -3,6 +3,7 @@ mod diagnostics;
 mod observation_summaries;
 mod playback;
 mod reply;
+mod session_deletion;
 mod session_history;
 mod session_store;
 mod speech;
@@ -31,6 +32,8 @@ pub fn run() {
             session_store::list_observations_for_selection,
             session_history::list_sessions,
             session_history::get_session,
+            session_deletion::delete_session,
+            session_deletion::wipe_all_learning_data,
             diagnostics::write_diagnostic_log
         ])
         .run(tauri::generate_context!())
