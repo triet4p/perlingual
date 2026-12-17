@@ -182,6 +182,21 @@ trên máy — ứng dụng hiện bài khởi đầu kèm lý do nói rõ đề
 tập, thay vì viện dẫn một lịch sử không đọc được. Người học vẫn đổi sang bài khác trước lượt nói
 đầu tiên; bài đã chọn khóa trong buổi như trước đây.
 
+### Xem lại lịch sử các buổi đã lưu
+
+Ngay trên màn hình luyện, nút **Mở lịch sử** hiện danh sách các buổi đã kết thúc và đã lưu trên
+máy, mới nhất trước. Chạm vào một buổi để mở lại báo cáo của buổi đó như đã lưu: tình huống và
+mục tiêu, kết quả từng phần của mục tiêu, các nhận xét kèm câu trích dẫn và số lượt, transcript
+từng lượt của buổi, các quan sát rút từ buổi đó, giới hạn (nếu có) và bước luyện tiếp theo. Lượt
+bị loại khỏi bằng chứng vẫn hiện trong transcript để đối chiếu, nhưng được đánh dấu rõ là lượt bị
+loại — không dùng làm bằng chứng — kèm lý do bị loại. Mỗi buổi đã lưu gồm bài, tình huống và mục
+tiêu, kết quả đánh giá, transcript từng lượt và các quan sát từ lượt đáng tin; ứng dụng không lưu
+âm thanh đã thu. Chưa có buổi nào được lưu thì lịch sử hiện trạng thái “chưa có buổi nào”, khác với
+trạng thái không đọc được dữ liệu đã lưu (kèm nút thử đọc lại). Lịch sử khóa trong lúc một lượt
+đang chạy hoặc đang phát và khi phản hồi của buổi vừa kết thúc đang hiện; mở hay đóng lịch sử
+không đổi bài đang chọn và không làm gián đoạn buổi đang luyện. Lịch sử chỉ để đọc lại: hiện chưa
+có nút xóa trong lịch sử.
+
 ## Đọc câu hỏi nối tiếp trên máy (TTS)
 
 Thả nút sau khi câu hỏi nối tiếp hiện: ứng dụng chuyển câu hỏi nối tiếp tiếng Anh thành giọng nói ngay trên

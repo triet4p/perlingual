@@ -521,51 +521,15 @@ textarea {
   width: 8px;
 }
 
-.turn-status--idle {
-  background: var(--dws-success-soft);
-  color: var(--dws-success);
-  font-weight: 600;
-}
-
-.turn-status--listening {
-  background: var(--dws-danger-soft);
-  color: var(--dws-danger);
-  font-weight: 600;
-}
-
-.turn-status--listening .turn-status-dot {
-  background: var(--dws-danger);
-}
-
-.turn-status--processing {
-  background: var(--dws-warning-soft);
-  color: var(--dws-warning);
-  font-weight: 600;
-}
-
-.turn-status--processing .turn-status-dot {
-  background: var(--dws-warning);
-}
-
-.turn-status--speaking {
-  background: var(--dws-primary-soft);
-  color: var(--dws-primary);
-  font-weight: 600;
-}
-
-.turn-status--speaking .turn-status-dot {
-  background: var(--dws-primary);
-}
-
-.turn-status--error {
-  background: var(--dws-danger-soft);
-  color: var(--dws-danger);
-  font-weight: 600;
-}
-
-.turn-status--error .turn-status-dot {
-  background: var(--dws-danger);
-}
+.turn-status--idle { background: var(--dws-success-soft); color: var(--dws-success); font-weight: 600; }
+.turn-status--listening { background: var(--dws-danger-soft); color: var(--dws-danger); font-weight: 600; }
+.turn-status--listening .turn-status-dot { background: var(--dws-danger); }
+.turn-status--processing { background: var(--dws-warning-soft); color: var(--dws-warning); font-weight: 600; }
+.turn-status--processing .turn-status-dot { background: var(--dws-warning); }
+.turn-status--speaking { background: var(--dws-primary-soft); color: var(--dws-primary); font-weight: 600; }
+.turn-status--speaking .turn-status-dot { background: var(--dws-primary); }
+.turn-status--error { background: var(--dws-danger-soft); color: var(--dws-danger); font-weight: 600; }
+.turn-status--error .turn-status-dot { background: var(--dws-danger); }
 
 .control-section {
   display: flex;
@@ -731,6 +695,25 @@ textarea {
 .feedback-save .dws-button { margin-top: var(--dws-space-2); }
 .feedback-actions { border-top: 1px solid var(--dws-border); display: flex; flex-direction: column; gap: var(--dws-space-2); margin-top: var(--dws-space-4); padding-top: var(--dws-space-4); }
 .feedback-actions .dws-button { align-self: flex-start; }
+
+/* --- History: saved sessions reopened read-only inside the practice screen --- */
+
+.history-panel { background: var(--dws-surface-raised); border: 1px solid var(--dws-border); border-radius: var(--dws-radius-panel); margin-bottom: var(--dws-space-4); padding: var(--dws-space-4); }
+.history-head { align-items: center; display: flex; flex-wrap: wrap; gap: var(--dws-space-2); justify-content: space-between; }
+.history-note { margin-top: var(--dws-space-2); }
+.history-back-row { margin: var(--dws-space-3) 0 0; }
+.history-list { display: flex; flex-direction: column; gap: var(--dws-space-2); list-style: none; margin: var(--dws-space-3) 0 0; padding: 0; }
+.history-item { background: var(--dws-surface-raised); border: 1px solid var(--dws-border); border-radius: var(--dws-radius-control); color: var(--dws-text); cursor: pointer; display: flex; flex-direction: column; gap: var(--dws-space-1); padding: var(--dws-space-3); text-align: left; width: 100%; }
+.history-item:hover { background: var(--dws-surface-hover); border-color: var(--dws-primary); }
+.history-item-situation { font-weight: 600; overflow-wrap: anywhere; }
+.history-item-goal, .history-item-meta { color: var(--dws-text-muted); overflow-wrap: anywhere; }
+.history-detail { margin-top: var(--dws-space-3); }
+.history-detail-meta { color: var(--dws-text-muted); margin: 0; overflow-wrap: anywhere; }
+.history-turns { display: flex; flex-direction: column; gap: var(--dws-space-3); margin: 0; padding-left: var(--dws-space-6); }
+.history-turn { border: 1px solid var(--dws-border); border-radius: var(--dws-radius-control); padding: var(--dws-space-3); }
+.history-turn p { margin: 0 0 var(--dws-space-1); overflow-wrap: anywhere; }
+.history-turn--dropped { background: var(--dws-surface-subtle); color: var(--dws-text-muted); }
+.history-turn-prompt { color: var(--dws-text-muted); }
 
 /* --- Responsive: collapse the sidebar before shrinking text or controls --- */
 

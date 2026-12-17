@@ -52,6 +52,8 @@ import { assessSession, type SessionAssessment } from "./assessment.ts";
 import { useSessionSave } from "./session-save.ts";
 import { useLessonSuggestion } from "./lesson-suggestion.ts";
 import { SessionFeedback } from "./session-feedback.tsx";
+import { HistoryPanel } from "./history-panel.tsx";
+import { useTheme } from "./use-theme.ts";
 import { BrandMark, MicIcon, MoonIcon, StopIcon, SunIcon, VolumeIcon } from "./icons.tsx";
 
 /**
@@ -498,19 +500,7 @@ export default function App() {
     return () => window.removeEventListener("blur", onBlur);
   }, [endCapture]);
 
-  const [theme, setTheme] = useState<"light" | "dark">(() =>
-    document.documentElement.dataset.theme === "dark" ? "dark" : "light",
-  );
-  const toggleTheme = useCallback(() => {
-    const next = theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    try {
-      window.localStorage.setItem("perlingual-theme", next);
-    } catch {
-      // A denied storage write only loses the preference across launches.
-    }
-    setTheme(next);
-  }, [theme]);
+  const { theme, toggleTheme } = useTheme();
 
   const isListening = status === "listening";
   // One selected lesson drives the whole panel, so situation, opening
@@ -597,6 +587,8 @@ export default function App() {
               {STATUS_LABELS[status]}
             </p>
           </div>
+
+          <HistoryPanel busy={lessonBusy || playingPlayback !== null || assessment !== null} />
 
           <LessonPanel
             lesson={lesson}

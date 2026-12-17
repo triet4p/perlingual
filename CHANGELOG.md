@@ -4,6 +4,13 @@
 
 ### Added
 
+- Xem lại được các buổi đã lưu ngay trên màn hình luyện: nút mở lịch sử hiện các buổi đã kết thúc
+  mới nhất trước, và mở một buổi sẽ hiện lại báo cáo như đã lưu — tình huống, mục tiêu, kết quả
+  từng phần, nhận xét kèm trích dẫn và số lượt, transcript từng lượt, quan sát, giới hạn và bước
+  luyện tiếp theo. Lượt bị loại vẫn hiện để đối chiếu nhưng được đánh dấu rõ là không dùng làm
+  bằng chứng. Lịch sử nói rõ mỗi buổi lưu gồm những gì (không lưu âm thanh đã thu), phân biệt
+  “chưa có buổi nào” với “chưa đọc được dữ liệu đã lưu” kèm nút thử lại, và tạm khóa khi đang luyện
+  hay khi phản hồi cuối buổi đang hiện; xem lịch sử không đổi bài đang chọn.
 - Bài luyện đề xuất cho buổi tiếp theo giờ dựa trên các quan sát đã lưu trên máy: khi mở ứng dụng
   hoặc bắt đầu buổi mới sau khi buổi trước đã lưu xong, ứng dụng chọn một bài luyện cùng kỹ năng
   mục tiêu trong tình huống khác và nói rõ đã quan sát điều gì ở buổi trước, kỹ năng đó đã tự
