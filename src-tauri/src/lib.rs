@@ -2,6 +2,7 @@ mod capture;
 mod diagnostics;
 mod playback;
 mod reply;
+mod session_store;
 mod speech;
 mod storage;
 mod transcription;
@@ -24,6 +25,7 @@ pub fn run() {
             reply::ask_follow_up,
             speech::speak_reply,
             storage::storage_status,
+            session_store::store_session,
             diagnostics::write_diagnostic_log
         ])
         .run(tauri::generate_context!())

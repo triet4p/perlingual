@@ -120,15 +120,15 @@ môi trường `PERLINGUAL_LLM_MODEL` tới đường dẫn file model. Không c
 ## Đánh giá buổi nói từ bằng chứng trong buổi
 
 Phần đánh giá (`src/assessment.ts`) xác định điều có thể kết luận từ mục tiêu của bài đang chọn,
-các lượt người học đã nói và gợi ý đã đưa trong buổi, không lưu báo cáo và không chấm phát âm.
+các lượt người học đã nói và gợi ý đã đưa trong buổi, và không chấm phát âm.
 Khi người học bấm **Kết thúc buổi** trên màn hình luyện, phần phản hồi cuối buổi hiện ngay tại
 chỗ từ đúng các lượt đã ghi nhận của buổi đang mở (kèm số lượt của từng trích dẫn để đối chiếu
 với transcript phía trên); nút kết thúc tạm khóa trong lúc một lượt đang chạy hoặc đang phát,
 và kết thúc khi chưa có lượt nào đáng tin thì phần phản hồi nêu giới hạn của buổi thay vì nhận
 xét — không tạo nhận xét khi thiếu bằng chứng. Bấm **Bắt đầu buổi mới** sẽ xóa các lượt của
 buổi vừa kết thúc khỏi bộ nhớ, đưa bài đề xuất về bài khởi đầu và mở lại phần chọn bài, nên
-khóa chọn bài giữa buổi chỉ kéo dài trong một buổi chứ không suốt lần chạy ứng dụng; không có
-lịch sử học nào được lưu qua khởi động lại.
+khóa chọn bài giữa buổi chỉ kéo dài trong một buổi chứ không suốt lần chạy ứng dụng. Báo cáo của
+buổi vừa kết thúc vẫn nằm trên máy như mô tả ở mục dưới đây, không lẫn vào buổi mới.
 Mỗi nhận xét dẫn đúng câu người học đã nói trong buổi (trích dẫn là chuỗi con nguyên vẹn của
 transcript của lượt đó), giải thích vì sao nên sửa một điểm chưa có hoặc
 vì sao một cách nói nghe tự nhiên hơn trong cùng tình huống, và đề xuất bước luyện tiếp theo.
@@ -147,6 +147,26 @@ chưa đủ bằng chứng để kết luận thay vì suy diễn tiến bộ ha
 tự nhiên hơn chỉ áp dụng trong tình huống của bài có cách nói đó, và phần giải thích cho phần
 chưa đạt nói theo mẫu câu của bài đang luyện thay vì khẳng định người học chưa làm điều nào, vì
 việc nhận diện theo mẫu có thể bỏ sót cách diễn đạt khác.
+
+## Lưu buổi đã kết thúc trên máy
+
+Khi bấm **Kết thúc buổi**, ứng dụng lưu buổi vừa kết thúc ngay trên máy này vào một cơ sở dữ liệu
+SQLite trong thư mục dữ liệu cục bộ của ứng dụng (`data/learning.db` trong thư mục dữ liệu của
+ứng dụng), rồi mới báo đã lưu. Mỗi buổi đã lưu gồm: bài, tình huống và mục tiêu của buổi; kết quả
+đánh giá của buổi (kết luận từng phần của mục tiêu, nhận xét, bước luyện tiếp theo và giới hạn nếu
+thiếu bằng chứng); transcript từng lượt của buổi như đã hiện và đã đánh giá — kể cả các lượt bị
+loại khỏi bằng chứng, kèm lý do bị loại; và, khi buổi có bằng chứng đáng tin, các quan sát rút từ
+những lượt đó (mỗi quan sát dẫn về đúng lượt đã nói câu trích dẫn). Buổi thiếu bằng chứng vẫn được
+lưu cùng transcript và giới hạn của buổi, nhưng không tạo quan sát nào. Ứng dụng không lưu âm
+thanh đã thu và không gửi dữ liệu học ra ngoài máy.
+
+Chỉ buổi người học chủ động kết thúc mới được lưu: đóng ứng dụng giữa buổi, hay bắt đầu buổi mới
+khi chưa kết thúc buổi đang luyện, thì buổi đó không được lưu như đã hoàn thành. Trong lúc đang lưu,
+phần phản hồi hiện **Đang lưu buổi này trên máy** và chưa báo là đã lưu; lưu xong hiện **Đã lưu
+buổi này trên máy**. Nếu lưu không được, phần phản hồi vẫn hiện để bạn đọc, nói rõ chưa lưu được
+và có nút **Thử lưu lại** — thử lại dùng đúng bản ghi của buổi đó nên không tạo bản sao. Dữ liệu đã
+lưu được giữ đến khi người học xóa; thao tác xóa theo buổi và xóa toàn bộ dữ liệu học sẽ có trong
+bản tiếp theo, hiện chưa có nút xóa trong ứng dụng.
 
 ## Đọc câu hỏi nối tiếp trên máy (TTS)
 

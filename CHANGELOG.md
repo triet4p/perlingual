@@ -4,11 +4,18 @@
 
 ### Added
 
+- Kết thúc buổi giờ lưu báo cáo của buổi ngay trên máy: khi bấm **Kết thúc buổi**, ứng dụng lưu
+  bài và mục tiêu, kết quả đánh giá, transcript từng lượt (kể cả lượt bị loại kèm lý do) và các
+  quan sát từ lượt đáng tin vào cơ sở dữ liệu trên máy, nên các buổi đã kết thúc không mất khi
+  tắt ứng dụng. Lúc đang lưu, phản hồi chưa báo đã lưu; lưu xong mới hiện đã lưu. Nếu chưa lưu
+  được, phản hồi vẫn hiện để đọc kèm nút thử lưu lại — thử lại không tạo bản sao. Buổi chưa kết
+  thúc không được lưu, buổi thiếu bằng chứng được lưu cùng giới hạn nhưng không tạo quan sát, và
+  ứng dụng không lưu âm thanh đã thu. Thao tác xóa dữ liệu đã lưu sẽ đến ở bản tiếp theo.
 - Kết thúc buổi ngay trên màn hình luyện để xem phản hồi cuối buổi: mỗi nhận xét dẫn đúng câu
   người học đã nói trong buổi kèm số lượt để đối chiếu với transcript, nói rõ điều đã làm được,
   điểm ưu tiên luyện thêm và bước luyện tiếp theo; kết thúc khi chưa có lượt nào đáng tin thì
   nêu giới hạn của buổi thay vì nhận xét. Bắt đầu buổi mới xóa dữ liệu buổi cũ khỏi bộ nhớ,
-  không lẫn vào buổi mới, và không có lịch sử học nào được lưu trên máy.
+  không lẫn vào buổi mới.
 - Phần đánh giá buổi nói chỉ kết luận từ mục tiêu của bài, các lượt nói đáng tin và gợi ý trong
   buổi: nhận xét dẫn đúng câu người học đã nói, giải thích vì sao nên sửa hoặc nói tự nhiên hơn
   và đề xuất bước luyện tiếp theo; phân biệt tự vận dụng được, dùng được với gợi ý, đã thử nhưng

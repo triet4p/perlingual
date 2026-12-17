@@ -4,6 +4,10 @@ import type {
   FeedbackKind,
   SessionAssessment,
 } from "./assessment.ts";
+import {
+  sessionSaveInstruction,
+  type SessionSaveState,
+} from "./session-save.ts";
 
 const KIND_LABELS: Record<FeedbackKind, string> = {
   strength: "Tự làm được không cần gợi ý",
@@ -22,21 +26,31 @@ const STATUS_LABELS: Record<ElementStatus, string> = {
 
 interface SessionFeedbackProps {
   assessment: SessionAssessment;
+  /** Saving progress of this finished session's stored record. */
+  saveState: SessionSaveState | null;
+  /** Whether a failed save can be re-attempted with the same record. */
+  canRetrySave: boolean;
+  /** Re-attempts saving the same finished record. */
+  onRetrySave: () => void;
   /** Clears this session in memory and opens a fresh one. */
   onStartNewSession: () => void;
 }
 
 /**
  * End-of-session feedback for the session that just ended, presented in
- * place on the practice screen — no separate page, no stored report.
- * Every concrete remark cites the learner's own transcribed sentence
- * from this session with its turn number, so it can be checked against
- * the transcript above. When the assessment found too little
- * trustworthy evidence it says so and states its limits instead of
- * inventing remarks. Starting a new session discards this session's
- * turns; nothing here is written to disk or to the diagnostic log.
+ * place on the practice screen. Every concrete remark cites the
+ * learner's own transcribed sentence from this session with its turn
+ * number, so it can be checked against the transcript above. When the
+ * assessment found too little trustworthy evidence it says so and
+ * states its limits instead of inventing remarks. The finished
+ * session is saved on this machine when it ends; the save state is
+ * shown honestly here — saving, saved, or not saved with a retry —
+ * and the learner can still read this feedback while a save fails.
+ * Starting a new session discards this session's turns from memory;
+ * a saved report stays on the machine and does not leak into the new
+ * session.
  */
-export function SessionFeedback({ assessment, onStartNewSession }: SessionFeedbackProps) {
+export function SessionFeedback({ assessment, saveState, canRetrySave, onRetrySave, onStartNewSession }: SessionFeedbackProps) {
   const titleRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -120,17 +134,38 @@ export function SessionFeedback({ assessment, onStartNewSession }: SessionFeedba
           </ul>
         </>
       )}
+      {saveState?.kind === "saving" && (
+        <p className="feedback-save" role="status">
+          Đang lưu buổi này trên máy…
+        </p>
+      )}
+      {saveState?.kind === "saved" && (
+        <p className="feedback-save" role="status">
+          Đã lưu buổi này trên máy.
+        </p>
+      )}
+      {saveState?.kind === "failed" && (
+        <div className="feedback-save" role="alert">
+          <p>Chưa lưu được buổi này trên máy. {sessionSaveInstruction(saveState.failure)}</p>
+          {canRetrySave && (
+            <button type="button" className="dws-button" onClick={onRetrySave}>
+              Thử lưu lại
+            </button>
+          )}
+        </div>
+      )}
       <div className="feedback-actions">
         <button
           type="button"
           className="dws-button dws-button--primary"
+          disabled={saveState?.kind === "saving"}
           onClick={onStartNewSession}
         >
           Bắt đầu buổi mới
         </button>
         <p className="hint">
           Bắt đầu buổi mới sẽ xóa các lượt của buổi vừa kết thúc khỏi bộ nhớ và mở lại phần chọn
-          bài; buổi cũ không lẫn vào buổi mới và không có lịch sử học nào được lưu.
+          bài; buổi cũ không lẫn vào buổi mới, còn báo cáo đã lưu vẫn nằm trên máy.
         </p>
       </div>
     </section>

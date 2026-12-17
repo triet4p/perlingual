@@ -49,6 +49,7 @@ import {
 import { defaultLesson, lessonOptions } from "./lesson.ts";
 import { LessonPanel } from "./lesson-panel.tsx";
 import { assessSession, type SessionAssessment } from "./assessment.ts";
+import { useSessionSave } from "./session-save.ts";
 import { SessionFeedback } from "./session-feedback.tsx";
 import { BrandMark, MicIcon, MoonIcon, StopIcon, SunIcon, VolumeIcon } from "./icons.tsx";
 
@@ -98,6 +99,7 @@ export default function App() {
   const [selectedLessonId, setSelectedLessonId] = useState(defaultLesson.id);
   const [practiceStarted, setPracticeStarted] = useState(false);
   const [assessment, setAssessment] = useState<SessionAssessment | null>(null);
+  const { saveState, canRetrySave, beginSave, retrySave, clearSave } = useSessionSave();
 
   // Rust-side capture may be running even after the UI has already shown a
   // device error event; releasing the button must still end it there.
@@ -522,31 +524,31 @@ export default function App() {
   const lessonBusy =
     status === "listening" || status === "processing" || status === "speaking";
 
-  // Ending the session assesses only this session's recorded exchanges
-  // against the selected lesson. It is refused while a turn is running
-  // or sounding, so no turn is assessed half-way; with no usable turns
-  // the assessment states its limits instead of remarks. Nothing is
-  // persisted: the result lives only until a new session starts.
+  // Ending the session assesses this session's recorded exchanges
+  // against the selected lesson and saves the finished record as one
+  // unit. Refused while a turn is running or sounding; the feedback
+  // stays visible even if saving fails, with a retry reusing the
+  // same record identity so it cannot duplicate the session.
   const endSession = useCallback(() => {
     if (assessment !== null || lessonBusy || playingPlayback !== null ||
       capturingRef.current || transitionRef.current ||
       playingRef.current || playbackBusyRef.current) return;
-    setAssessment(assessSession({
-      lessonId: lesson.id, situation: lesson.situation, goal: lesson.goal,
-      turns: turnsRef.current.map((t) => ({ learner: t.learner, prompt: t.prompt, peakAmplitude: t.peakAmplitude })),
-    }));
-  }, [assessment, lesson, lessonBusy, playingPlayback]);
+    const turnInputs = turnsRef.current.map((t) => ({ learner: t.learner, prompt: t.prompt, peakAmplitude: t.peakAmplitude }));
+    const finished = assessSession({ lessonId: lesson.id, situation: lesson.situation, goal: lesson.goal, turns: turnInputs });
+    setAssessment(finished);
+    beginSave({ turns: turnInputs, assessment: finished });
+  }, [assessment, lesson, lessonBusy, playingPlayback, beginSave]);
 
   // A new session starts clean: old exchanges, transcript, reply and
   // failures are discarded, the lesson proposal returns to the default
   // and the picker unlocks for a choice before the next first capture.
   const startNewSession = useCallback(() => {
-    turnsRef.current = []; recorderRef.current = null;
+    turnsRef.current = []; recorderRef.current = null; clearSave();
     setAssessment(null); setPracticeStarted(false);
     setSelectedLessonId(defaultLesson.id);
     setTranscript(null); setReply(null); setLastTurn(null); setStarted(null);
     setPlaybackNotice(null); clearFailures(); setStatus("idle");
-  }, [clearFailures]);
+  }, [clearFailures, clearSave]);
 
   return (
     <div className="dws-shell">
@@ -787,7 +789,7 @@ export default function App() {
           </section>
 
           {assessment !== null && (
-            <SessionFeedback assessment={assessment} onStartNewSession={startNewSession} />
+            <SessionFeedback assessment={assessment} saveState={saveState} canRetrySave={canRetrySave} onRetrySave={retrySave} onStartNewSession={startNewSession} />
           )}
         </main>
       </div>

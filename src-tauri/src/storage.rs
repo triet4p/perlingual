@@ -239,7 +239,7 @@ pub fn db_path_in(base_dir: &Path) -> PathBuf {
 
 /// The learning database path under the application's local data
 /// directory, separate from the diagnostic log folder.
-fn app_db_path(app: &AppHandle) -> Result<PathBuf, String> {
+pub(crate) fn app_db_path(app: &AppHandle) -> Result<PathBuf, String> {
     let dir = app
         .path()
         .app_local_data_dir()

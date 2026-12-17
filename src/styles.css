@@ -727,6 +727,8 @@ textarea {
 .feedback-element-status { color: var(--dws-text-muted); }
 .feedback-element-quote { flex-basis: 100%; overflow-wrap: anywhere; }
 .feedback-limits { margin-top: var(--dws-space-3); }
+.feedback-save { margin-top: var(--dws-space-3); }
+.feedback-save .dws-button { margin-top: var(--dws-space-2); }
 .feedback-actions { border-top: 1px solid var(--dws-border); display: flex; flex-direction: column; gap: var(--dws-space-2); margin-top: var(--dws-space-4); padding-top: var(--dws-space-4); }
 .feedback-actions .dws-button { align-self: flex-start; }
 
