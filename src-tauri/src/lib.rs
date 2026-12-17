@@ -3,6 +3,7 @@ mod diagnostics;
 mod playback;
 mod reply;
 mod speech;
+mod storage;
 mod transcription;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -22,6 +23,7 @@ pub fn run() {
             transcription::transcribe_last_turn,
             reply::ask_follow_up,
             speech::speak_reply,
+            storage::storage_status,
             diagnostics::write_diagnostic_log
         ])
         .run(tauri::generate_context!())
