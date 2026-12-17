@@ -250,7 +250,7 @@ pub(crate) fn app_db_path(app: &AppHandle) -> Result<PathBuf, String> {
 /// An open learning store with foreign keys enforced.
 #[allow(dead_code)]
 pub struct LearningStore {
-    connection: Connection,
+    pub(crate) connection: Connection,
     path: PathBuf,
 }
 

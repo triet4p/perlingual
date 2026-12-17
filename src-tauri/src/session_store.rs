@@ -20,6 +20,7 @@
 use serde::Serialize;
 use tauri::AppHandle;
 
+use crate::observation_summaries::StoredObservationSummary;
 use crate::storage::{LearningStore, StorageError, StoredSessionRecord};
 
 /// Why storing a finished session did not complete.
@@ -118,6 +119,62 @@ pub fn store_session(
     let mut store = LearningStore::open_at_path(&path)
         .map_err(|error| map_storage_error(&error, &record.session_id))?;
     store_record(&mut store, &record)
+}
+
+/// Why listing observations for lesson selection did not complete.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ListObservationsFailureKind {
+    /// The learning store could not be opened or read.
+    StorageUnavailable,
+    /// The stored data is corrupt, unreadable, or from a newer schema.
+    CorruptOrUnsupported,
+}
+
+/// A list-observations failure with its kind and a human-readable detail.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ListObservationsFailure {
+    pub kind: ListObservationsFailureKind,
+    pub detail: String,
+}
+
+/// Maps a store failure to the list command's typed failure.
+fn map_list_error(error: &StorageError) -> ListObservationsFailure {
+    let kind = match error {
+        StorageError::UnsupportedVersion { .. } | StorageError::Corrupt(_) => {
+            ListObservationsFailureKind::CorruptOrUnsupported
+        }
+        _ => ListObservationsFailureKind::StorageUnavailable,
+    };
+    ListObservationsFailure {
+        kind,
+        detail: error.to_string(),
+    }
+}
+
+/// Observation summaries usable for lesson selection from an open store.
+pub fn load_selection_observations(
+    store: &LearningStore,
+) -> Result<Vec<StoredObservationSummary>, ListObservationsFailure> {
+    store
+        .observations_for_selection()
+        .map_err(|error| map_list_error(&error))
+}
+
+/// Lists the stored observations lesson selection may use. The UI calls
+/// this at app start and at each new session; a failure is returned as
+/// a typed kind so the UI can propose the starter lesson without
+/// claiming anything about the learner's history.
+#[tauri::command]
+pub fn list_observations_for_selection(
+    app: AppHandle,
+) -> Result<Vec<StoredObservationSummary>, ListObservationsFailure> {
+    let path = crate::storage::app_db_path(&app).map_err(|detail| ListObservationsFailure {
+        kind: ListObservationsFailureKind::StorageUnavailable,
+        detail,
+    })?;
+    let store = LearningStore::open_at_path(&path).map_err(|error| map_list_error(&error))?;
+    load_selection_observations(&store)
 }
 
 #[cfg(test)]
@@ -291,6 +348,42 @@ mod tests {
         assert!(stored.observations.is_empty());
         assert!(!stored.assessment.sufficient);
         assert_eq!(stored.transcript.len(), 1);
+        drop(store);
+        cleanup(&dir);
+    }
+
+    #[test]
+    fn selection_observations_come_from_stored_sufficient_sessions() {
+        let dir = scratch_dir("selection-load");
+        let mut store = LearningStore::open(&dir).expect("open");
+        assert!(load_selection_observations(&store)
+            .expect("empty load")
+            .is_empty());
+
+        let mut older = sufficient_record("session-old");
+        older.recorded_at = "2026-12-17T09:30:00Z".to_string();
+        let mut newer = sufficient_record("session-new");
+        newer.recorded_at = "2026-12-18T09:30:00Z".to_string();
+        newer.assessment.situation = "Ordering at a cafe counter".to_string();
+        store_record(&mut store, &older).expect("store older");
+        store_record(&mut store, &newer).expect("store newer");
+
+        let summaries = load_selection_observations(&store).expect("load");
+        assert_eq!(summaries.len(), 2);
+        assert_eq!(summaries[0].source_session_id, "session-new");
+        assert_eq!(summaries[0].source_situation, "Ordering at a cafe counter");
+        assert_eq!(summaries[0].element_id, "name");
+        assert_eq!(summaries[0].outcome, "unaided");
+        assert_eq!(summaries[1].source_session_id, "session-old");
+
+        assert_eq!(
+            map_list_error(&StorageError::Corrupt("broken".to_string())).kind,
+            ListObservationsFailureKind::CorruptOrUnsupported
+        );
+        assert_eq!(
+            map_list_error(&StorageError::Failed("io".to_string())).kind,
+            ListObservationsFailureKind::StorageUnavailable
+        );
         drop(store);
         cleanup(&dir);
     }

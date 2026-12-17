@@ -50,6 +50,7 @@ import { defaultLesson, lessonOptions } from "./lesson.ts";
 import { LessonPanel } from "./lesson-panel.tsx";
 import { assessSession, type SessionAssessment } from "./assessment.ts";
 import { useSessionSave } from "./session-save.ts";
+import { useLessonSuggestion } from "./lesson-suggestion.ts";
 import { SessionFeedback } from "./session-feedback.tsx";
 import { BrandMark, MicIcon, MoonIcon, StopIcon, SunIcon, VolumeIcon } from "./icons.tsx";
 
@@ -91,15 +92,13 @@ export default function App() {
   const [reply, setReply] = useState<string | null>(null);
   const [replyFailure, setReplyFailure] = useState<ReplyFailure | null>(null);
   const [speechFailure, setSpeechFailure] = useState<SpeechFailure | null>(null);
-  // The chosen lesson lives only in memory for this launch — restarting
-  // the app proposes the default lesson again. Once a capture has
-  // started, practice is under way and the lesson stays fixed for this
-  // session. Ending shows feedback; a new session clears old turns and
-  // unlocks the picker, so the lock lasts one session, not the launch.
+  // The proposal is re-selected from stored observations at launch and at
+  // each new session; once capture starts it stays fixed for the session.
   const [selectedLessonId, setSelectedLessonId] = useState(defaultLesson.id);
   const [practiceStarted, setPracticeStarted] = useState(false);
   const [assessment, setAssessment] = useState<SessionAssessment | null>(null);
   const { saveState, canRetrySave, beginSave, retrySave, clearSave } = useSessionSave();
+  const { suggestedLesson, refreshSuggestion, noteManualSelect, notePracticeStarted } = useLessonSuggestion(setSelectedLessonId);
 
   // Rust-side capture may be running even after the UI has already shown a
   // device error event; releasing the button must still end it there.
@@ -392,7 +391,7 @@ export default function App() {
       const info = await startCapture();
       capturingRef.current = true;
       setStarted(info);
-      setPracticeStarted(true);
+      setPracticeStarted(true); notePracticeStarted();
       setStatus("listening");
     } catch (error) {
       showFailure(parseFailure(error));
@@ -406,7 +405,7 @@ export default function App() {
         void endCapture();
       }
     }
-  }, [clearFailures, endCapture, showFailure]);
+  }, [clearFailures, endCapture, showFailure, notePracticeStarted]);
 
   // A mic that fails mid-hold stops the turn here, while the button may
   // still be held; endCapture then releases the Rust-side stream.
@@ -519,8 +518,7 @@ export default function App() {
   // continues on the previous lesson. The picker locks at the first
   // started capture (practiceStarted) and during every running turn;
   // it unlocks only when a new session starts after this one ends.
-  const lesson =
-    lessonOptions.find((option) => option.id === selectedLessonId) ?? defaultLesson;
+  const lesson = selectedLessonId === suggestedLesson.id ? suggestedLesson : lessonOptions.find((option) => option.id === selectedLessonId) ?? defaultLesson;
   const lessonBusy =
     status === "listening" || status === "processing" || status === "speaking";
 
@@ -540,15 +538,15 @@ export default function App() {
   }, [assessment, lesson, lessonBusy, playingPlayback, beginSave]);
 
   // A new session starts clean: old exchanges, transcript, reply and
-  // failures are discarded, the lesson proposal returns to the default
-  // and the picker unlocks for a choice before the next first capture.
+  // failures are discarded, the lesson proposal is re-selected from the
+  // stored observations and the picker unlocks before the next capture.
   const startNewSession = useCallback(() => {
     turnsRef.current = []; recorderRef.current = null; clearSave();
     setAssessment(null); setPracticeStarted(false);
-    setSelectedLessonId(defaultLesson.id);
+    setSelectedLessonId(defaultLesson.id); void refreshSuggestion();
     setTranscript(null); setReply(null); setLastTurn(null); setStarted(null);
     setPlaybackNotice(null); clearFailures(); setStatus("idle");
-  }, [clearFailures, clearSave]);
+  }, [clearFailures, clearSave, refreshSuggestion]);
 
   return (
     <div className="dws-shell">
@@ -607,7 +605,7 @@ export default function App() {
             locked={practiceStarted}
             busy={lessonBusy}
             processing={status === "processing"}
-            onSelect={setSelectedLessonId}
+            onSelect={noteManualSelect}
           />
 
           <section

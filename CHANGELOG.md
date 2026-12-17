@@ -4,6 +4,14 @@
 
 ### Added
 
+- Bài luyện đề xuất cho buổi tiếp theo giờ dựa trên các quan sát đã lưu trên máy: khi mở ứng dụng
+  hoặc bắt đầu buổi mới sau khi buổi trước đã lưu xong, ứng dụng chọn một bài luyện cùng kỹ năng
+  mục tiêu trong tình huống khác và nói rõ đã quan sát điều gì ở buổi trước, kỹ năng đó đã tự
+  làm được, làm được với gợi ý hay đã thử nhưng chưa đạt, và vì sao bài mới cho luyện lại kỹ
+  năng ấy. Ưu tiên phần đã thử nhưng chưa đạt, rồi phần làm được với gợi ý, rồi phần tự làm
+  được; không có quan sát dùng được, hoặc không đọc được dữ liệu đã lưu, thì ứng dụng hiện bài
+  khởi đầu kèm lý do nói rõ đề xuất không dựa trên lịch sử luyện tập. Người học vẫn đổi bài
+  trước lượt nói đầu tiên như trước.
 - Kết thúc buổi giờ lưu báo cáo của buổi ngay trên máy: khi bấm **Kết thúc buổi**, ứng dụng lưu
   bài và mục tiêu, kết quả đánh giá, transcript từng lượt (kể cả lượt bị loại kèm lý do) và các
   quan sát từ lượt đáng tin vào cơ sở dữ liệu trên máy, nên các buổi đã kết thúc không mất khi

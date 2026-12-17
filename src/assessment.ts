@@ -501,6 +501,15 @@ const NATURALNESS_RULES: readonly NaturalnessRule[] = [
 ];
 
 /**
+ * Goal element ids a lesson assesses, in definition order. Lessons
+ * absent from the assessment definitions assess no element here, so
+ * they practice none of the catalog's observed elements either.
+ */
+export function goalElementIdsForLesson(lessonId: string): readonly string[] {
+  return (LESSON_ELEMENTS[lessonId] ?? []).map((def) => def.id);
+}
+
+/**
  * Assesses one session against its lesson goal using only the session's
  * own turns. Pure and synchronous: no playback, no persistence, no
  * model call, so the result cannot invent evidence that is not in the

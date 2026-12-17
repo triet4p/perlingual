@@ -126,8 +126,9 @@ chỗ từ đúng các lượt đã ghi nhận của buổi đang mở (kèm s�
 với transcript phía trên); nút kết thúc tạm khóa trong lúc một lượt đang chạy hoặc đang phát,
 và kết thúc khi chưa có lượt nào đáng tin thì phần phản hồi nêu giới hạn của buổi thay vì nhận
 xét — không tạo nhận xét khi thiếu bằng chứng. Bấm **Bắt đầu buổi mới** sẽ xóa các lượt của
-buổi vừa kết thúc khỏi bộ nhớ, đưa bài đề xuất về bài khởi đầu và mở lại phần chọn bài, nên
-khóa chọn bài giữa buổi chỉ kéo dài trong một buổi chứ không suốt lần chạy ứng dụng. Báo cáo của
+buổi vừa kết thúc khỏi bộ nhớ, chọn lại bài đề xuất từ các quan sát đã lưu (xem mục dưới) và mở
+lại phần chọn bài, nên khóa chọn bài giữa buổi chỉ kéo dài trong một buổi chứ không suốt lần
+chạy ứng dụng. Báo cáo của
 buổi vừa kết thúc vẫn nằm trên máy như mô tả ở mục dưới đây, không lẫn vào buổi mới.
 Mỗi nhận xét dẫn đúng câu người học đã nói trong buổi (trích dẫn là chuỗi con nguyên vẹn của
 transcript của lượt đó), giải thích vì sao nên sửa một điểm chưa có hoặc
@@ -167,6 +168,19 @@ buổi này trên máy**. Nếu lưu không được, phần phản hồi vẫn 
 và có nút **Thử lưu lại** — thử lại dùng đúng bản ghi của buổi đó nên không tạo bản sao. Dữ liệu đã
 lưu được giữ đến khi người học xóa; thao tác xóa theo buổi và xóa toàn bộ dữ liệu học sẽ có trong
 bản tiếp theo, hiện chưa có nút xóa trong ứng dụng.
+
+Bài đề xuất cho buổi tiếp theo dùng các quan sát đã lưu này. Khi mở ứng dụng, và khi bấm
+**Bắt đầu buổi mới** sau một buổi đã lưu xong, ứng dụng đọc lại các quan sát từ những buổi đủ
+bằng chứng và chọn một bài khác đưa cùng một kỹ năng mục tiêu vào luyện trong tình huống mới;
+phần **Vì sao bài này** nói rõ buổi trước đã quan sát điều gì (kỹ năng nào, kết quả ra sao,
+trong tình huống nào) và vì sao bài mới tạo cơ hội dùng lại kỹ năng đó. Thứ tự ưu tiên cố định:
+đã thử nhưng chưa đạt trước, rồi làm được với gợi ý, rồi tự làm được không cần gợi ý; trong
+cùng một mức thì quan sát gần đây hơn được chọn trước. Một quan sát là một lần xảy ra trong một
+buổi, không phải điểm số, trình độ hay xu hướng lâu dài, và lý do đề xuất không gọi đó là điểm
+yếu hay tiến bộ. Nếu chưa có quan sát đã lưu nào dùng được — hoặc chưa đọc được dữ liệu đã lưu
+trên máy — ứng dụng hiện bài khởi đầu kèm lý do nói rõ đề xuất này không dựa trên lịch sử luyện
+tập, thay vì viện dẫn một lịch sử không đọc được. Người học vẫn đổi sang bài khác trước lượt nói
+đầu tiên; bài đã chọn khóa trong buổi như trước đây.
 
 ## Đọc câu hỏi nối tiếp trên máy (TTS)
 
