@@ -166,8 +166,18 @@ khi chưa kết thúc buổi đang luyện, thì buổi đó không được lư
 phần phản hồi hiện **Đang lưu buổi này trên máy** và chưa báo là đã lưu; lưu xong hiện **Đã lưu
 buổi này trên máy**. Nếu lưu không được, phần phản hồi vẫn hiện để bạn đọc, nói rõ chưa lưu được
 và có nút **Thử lưu lại** — thử lại dùng đúng bản ghi của buổi đó nên không tạo bản sao. Dữ liệu đã
-lưu được giữ đến khi người học xóa; thao tác xóa theo buổi và xóa toàn bộ dữ liệu học sẽ có trong
-bản tiếp theo, hiện chưa có nút xóa trong ứng dụng.
+lưu được giữ đến khi người học xóa. Trong lịch sử, mỗi buổi có nút xóa riêng: bấm **Xóa buổi
+này** rồi xác nhận **Xóa hẳn buổi này** để xóa buổi đó cùng transcript, kết quả đánh giá và các
+quan sát rút từ buổi đó; các buổi khác giữ nguyên như đã lưu. Muốn xóa sạch, mục **Xóa toàn bộ
+dữ liệu học** ở cuối lịch sử cần bấm hai lần: lần đầu hiện cảnh báo nêu toàn bộ phạm vi xóa,
+lần hai (**Nhấn lần nữa để xóa toàn bộ**) mới thực hiện. Xóa xong, danh sách được tải lại ngay,
+chi tiết của buổi vừa xóa không còn hiện, và bài đề xuất cho buổi tiếp theo được tính lại từ dữ
+liệu còn lại — đề xuất cũ dựa trên buổi vừa xóa được thay bằng đề xuất từ buổi còn lại, hoặc
+bài khởi đầu khi không còn quan sát nào dùng được. Nếu chưa xóa được, lịch sử nói rõ chưa xóa
+được và buổi vẫn còn để thử lại. Xóa toàn bộ khi chưa có buổi nào được lưu là thao tác thành
+công nhưng không có gì thay đổi. Chỉ xóa được trong lúc lịch sử đang mở ở trạng thái nhàn rỗi:
+lịch sử tự khóa như khi xem khi một lượt đang chạy hay đang phát, nên không xóa giữa buổi đang
+luyện.
 
 Bài đề xuất cho buổi tiếp theo dùng các quan sát đã lưu này. Khi mở ứng dụng, và khi bấm
 **Bắt đầu buổi mới** sau một buổi đã lưu xong, ứng dụng đọc lại các quan sát từ những buổi đủ
@@ -194,8 +204,20 @@ tiêu, kết quả đánh giá, transcript từng lượt và các quan sát t�
 âm thanh đã thu. Chưa có buổi nào được lưu thì lịch sử hiện trạng thái “chưa có buổi nào”, khác với
 trạng thái không đọc được dữ liệu đã lưu (kèm nút thử đọc lại). Lịch sử khóa trong lúc một lượt
 đang chạy hoặc đang phát và khi phản hồi của buổi vừa kết thúc đang hiện; mở hay đóng lịch sử
-không đổi bài đang chọn và không làm gián đoạn buổi đang luyện. Lịch sử chỉ để đọc lại: hiện chưa
-có nút xóa trong lịch sử.
+không đổi bài đang chọn và không làm gián đoạn buổi đang luyện.
+
+Thao tác xóa trong lịch sử gồm xóa một buổi và xóa toàn bộ dữ liệu học, như mô tả ở mục lưu buổi
+ở trên. Chi tiết kỹ thuật: mỗi thao tác xóa chạy một giao dịch (transaction) duy nhất và dựa vào
+ràng buộc khóa ngoại từ bảng buổi, nên transcript từng lượt và các quan sát của buổi bị xóa biến
+mất trong cùng một lần ghi với chính buổi đó, không để sót quan sát nào của buổi đã xóa và không
+đụng tới các buổi khác. Sau khi ghi xong, ứng dụng checkpoint ghi trước (WAL) để tệp phụ WAL —
+nếu tệp dữ liệu đang ở chế độ WAL — không giữ lại các dòng vừa xóa; cơ sở dữ liệu hiện chạy chế
+độ ghi nhật ký mặc định của SQLite nên thường không có tệp WAL. Xóa vẫn là xóa bản ghi khỏi ứng
+dụng: các trang trống (freelist) còn lại trong tệp dữ liệu có thể giữ nội dung cũ cho đến khi
+được dùng lại, nên ứng dụng không cam kết xóa an toàn tuyệt đối ở cấp tệp hay cấp pháp chứng, và
+không bao gồm các bản sao ngoài ứng dụng (sao lưu hệ thống hay thư mục đã đồng bộ). Xóa dữ liệu
+học không đụng tới nhật ký chẩn đoán, model, chủ đề hay tùy chọn giao diện, và không lưu âm thanh
+thay cho dữ liệu đó.
 
 ## Đọc câu hỏi nối tiếp trên máy (TTS)
 

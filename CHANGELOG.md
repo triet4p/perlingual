@@ -4,6 +4,13 @@
 
 ### Added
 
+- Xóa được dữ liệu đã lưu ngay trong lịch sử: từng buổi xóa riêng sau khi xác nhận sẽ mất
+  transcript, kết quả đánh giá và các quan sát của buổi đó (các buổi khác giữ nguyên), hoặc xóa
+  toàn bộ dữ liệu học bằng xác nhận hai lần nêu rõ toàn bộ phạm vi xóa. Xóa xong danh sách được
+  tải lại, chi tiết của buổi vừa xóa không còn hiện, và bài đề xuất cho buổi tiếp theo được tính
+  lại từ dữ liệu còn lại; chưa xóa được thì lịch sử nói rõ chưa xóa được và buổi vẫn còn để thử
+  lại. Xóa toàn bộ khi chưa có buổi nào được lưu là thao tác thành công nhưng không có gì thay
+  đổi. Xóa là xóa bản ghi khỏi ứng dụng trên máy này, không cam kết xóa tuyệt đối ở cấp tệp.
 - Xem lại được các buổi đã lưu ngay trên màn hình luyện: nút mở lịch sử hiện các buổi đã kết thúc
   mới nhất trước, và mở một buổi sẽ hiện lại báo cáo như đã lưu — tình huống, mục tiêu, kết quả
   từng phần, nhận xét kèm trích dẫn và số lượt, transcript từng lượt, quan sát, giới hạn và bước
